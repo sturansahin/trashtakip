@@ -1,0 +1,50 @@
+# ============================================================
+# Akıllı Belediye – Git Ignore Kuralları
+# ============================================================
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sql.gz
+backups/
+
+# Docker
+docker-compose.override.yml
+
+# Node (eğer kullanılırsa)
+node_modules/
+package-lock.json
+
+# SSL sertifikaları
+nginx/ssl/*.pem
+nginx/ssl/*.key
