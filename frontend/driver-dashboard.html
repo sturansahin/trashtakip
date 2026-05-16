@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Şoför Paneli – Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/driver.css">
+</head>
+<body>
+    <nav class="navbar-custom" style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:1.5rem">
+            <a class="navbar-brand" href="/driver-dashboard.html"><span class="brand-icon">🏛️</span> Akıllı Belediye</a>
+            <div style="display:flex;gap:0.25rem">
+                <a class="nav-link active" href="/driver-dashboard.html">🚛 Görevim</a>
+            </div>
+        </div>
+        <div class="navbar-user">
+            <a class="nav-link" href="/profile.html">👤 <span id="navbar-user-name">Şoför</span></a>
+            <a class="nav-link" href="#" id="btn-logout">🚪 Çıkış</a>
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="page-header"><h1>🚛 Şoför Paneli</h1></div>
+        <!-- Bugünkü Görev -->
+        <div id="today-task">
+            <div class="driver-task-card">
+                <div class="task-title">📋 Bugünkü Görev</div>
+                <div class="driver-task-info">
+                    <div class="info-item"><div class="label">Rota</div><div class="value" id="task-route">-</div></div>
+                    <div class="info-item"><div class="label">Kamyon</div><div class="value" id="task-truck">-</div></div>
+                    <div class="info-item"><div class="label">Mesafe</div><div class="value" id="task-distance">-</div></div>
+                    <div class="info-item"><div class="label">Tarih</div><div class="value" id="task-date">-</div></div>
+                </div>
+                <div style="margin-top:1rem"><strong>Durum:</strong> <span id="task-status" class="status-badge">-</span></div>
+                <div class="driver-actions">
+                    <button class="btn-start" id="btn-start-task" disabled>▶️ Göreve Başla</button>
+                    <button class="btn-finish" id="btn-finish-task" disabled>✅ Görevi Tamamla</button>
+                </div>
+            </div>
+        </div>
+        <!-- Toplama Kaydı -->
+        <div class="collection-form" style="margin-top:1.5rem">
+            <h5 style="margin-bottom:1rem">♻️ Çöp Toplama Kaydı</h5>
+            <input type="hidden" id="collection-assignment-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label-custom">Ağırlık (kg)</label>
+                    <input type="number" class="form-control-custom" id="collection-weight" placeholder="örn: 2500" min="1" step="0.1">
+                </div>
+                <button class="btn-primary-custom" onclick="saveCollection()" style="height:40px;margin-bottom:2px">💾 Kaydet</button>
+            </div>
+            <div id="today-collections" style="margin-top:1rem"></div>
+        </div>
+        <!-- Geçmiş -->
+        <div class="glass-card" style="margin-top:1.5rem">
+            <div class="card-header-custom"><h5>📜 Son 7 Gün Geçmiş</h5></div>
+            <table class="table-custom"><thead><tr><th>Tarih</th><th>Rota</th><th>Toplam</th><th>Durum</th></tr></thead><tbody id="history-tbody"></tbody></table>
+        </div>
+        <!-- Emergency -->
+        <div class="emergency-bar">🆘 Acil durum: <span class="phone">0 212 XXX XX XX</span></div>
+    </div>
+    <script src="js/auth.js"></script><script src="js/api.js"></script><script src="js/driver.js"></script>
+</body>
+</html>

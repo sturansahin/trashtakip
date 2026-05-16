@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raporlar – Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+    <nav class="navbar-custom" style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:1.5rem">
+            <a class="navbar-brand" href="/index.html"><span class="brand-icon">🏛️</span> Akıllı Belediye</a>
+            <div style="display:flex;gap:0.25rem">
+                <a class="nav-link" href="/index.html">📊 Dashboard</a>
+                <a class="nav-link" href="/map.html">🗺️ Harita</a>
+                <a class="nav-link" href="/management.html" id="nav-management">⚙️ Yönetim</a>
+                <a class="nav-link active" href="/reports.html">📈 Raporlar</a>
+                <a class="nav-link" href="/users.html" id="nav-users">👥 Kullanıcılar</a>
+            </div>
+        </div>
+        <div class="navbar-user">
+            <a class="nav-link" href="/profile.html">👤 <span id="navbar-user-name">Kullanıcı</span></a>
+            <a class="nav-link" href="#" id="btn-logout">🚪 Çıkış</a>
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="page-header"><h1>📈 Raporlar & Analizler</h1></div>
+        <!-- Date Filter -->
+        <div class="glass-card" style="margin-bottom:1.5rem">
+            <div style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap">
+                <div><label class="form-label-custom">Başlangıç</label><input type="date" class="form-control-custom" id="report-from"></div>
+                <div><label class="form-label-custom">Bitiş</label><input type="date" class="form-control-custom" id="report-to"></div>
+                <button class="btn-primary-custom" onclick="loadReport()">🔍 Filtrele</button>
+            </div>
+        </div>
+        <!-- Summary Cards -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem">
+            <div class="stat-card"><div class="stat-value" id="report-total-kg">--</div><div class="stat-label">Toplam Çöp</div></div>
+            <div class="stat-card"><div class="stat-value" id="report-total-assignments">--</div><div class="stat-label">Toplam Görev</div></div>
+            <div class="stat-card"><div class="stat-value" id="report-completed">--</div><div class="stat-label">Tamamlanan</div></div>
+            <div class="stat-card"><div class="stat-value" id="report-cancelled">--</div><div class="stat-label">İptal</div></div>
+            <div class="stat-card"><div class="stat-value" id="report-rate">--</div><div class="stat-label">Tamamlanma Oranı</div></div>
+        </div>
+        <!-- Chart + Tables -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+            <div class="glass-card">
+                <div class="card-header-custom"><h5>🏙️ İlçe Bazlı</h5></div>
+                <div style="height:300px"><canvas id="chart-report-districts"></canvas></div>
+            </div>
+            <div class="glass-card">
+                <div class="card-header-custom"><h5>👨‍✈️ Şoför Performansı</h5></div>
+                <table class="table-custom"><thead><tr><th>#</th><th>Şoför</th><th>Görev</th><th>Toplam</th></tr></thead><tbody id="report-drivers-tbody"></tbody></table>
+            </div>
+        </div>
+        <div class="glass-card">
+            <div class="card-header-custom"><h5>🚛 Araç Performansı</h5></div>
+            <table class="table-custom"><thead><tr><th>#</th><th>Plaka</th><th>Model</th><th>Toplam</th></tr></thead><tbody id="report-trucks-tbody"></tbody></table>
+        </div>
+    </div>
+    <script src="js/auth.js"></script><script src="js/api.js"></script><script src="js/reports.js"></script>
+</body>
+</html>

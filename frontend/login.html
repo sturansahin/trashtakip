@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Akıllı Belediye Çöp Kamyonu Takip Sistemi – Giriş">
+    <title>Giriş – Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <span class="icon">🏛️</span>
+                <h1>Akıllı Belediye</h1>
+                <p>Çöp Kamyonu Takip Sistemi</p>
+            </div>
+            <div class="login-error" id="login-error"></div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">Kullanıcı Adı</label>
+                    <input type="text" id="login-username" class="form-input" placeholder="Kullanıcı adınız" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Şifre</label>
+                    <div class="input-group">
+                        <input type="password" id="login-password" class="form-input" placeholder="Şifreniz" required autocomplete="current-password">
+                        <button type="button" class="toggle-password" onclick="togglePassword()">👁️</button>
+                    </div>
+                </div>
+                <div class="login-footer">
+                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                        <input type="checkbox" id="remember-me"> Beni Hatırla
+                    </label>
+                    <a href="#">Şifremi unuttum</a>
+                </div>
+                <button type="submit" class="login-btn" id="login-btn">🔒 GİRİŞ YAP</button>
+            </form>
+        </div>
+        <div class="login-copyright">© 2026 Akıllı Belediye Sistemi</div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // Zaten giriş yapmışsa yönlendir
+        if (Auth.getToken() && !Auth.isTokenExpired()) {
+            const role = Auth.getRole();
+            window.location.href = role === 'driver' ? '/driver-dashboard.html' : '/index.html';
+        }
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            const errEl = document.getElementById('login-error');
+            btn.disabled = true; btn.textContent = '⏳ Giriş yapılıyor...';
+            errEl.style.display = 'none';
+            try {
+                const res = await api.post('/auth/login', {
+                    username: document.getElementById('login-username').value.trim(),
+                    password: document.getElementById('login-password').value
+                });
+                Auth.setTokens(res.data.access_token, res.data.refresh_token);
+                Auth.setUser(res.data.user);
+                const role = res.data.user.role;
+                window.location.href = role === 'driver' ? '/driver-dashboard.html' : '/index.html';
+            } catch (err) {
+                errEl.textContent = err.message || 'Giriş başarısız';
+                errEl.style.display = 'block';
+                btn.disabled = false; btn.textContent = '🔒 GİRİŞ YAP';
+            }
+        }
+        function togglePassword() {
+            const inp = document.getElementById('login-password');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+    </script>
+</body>
+</html>

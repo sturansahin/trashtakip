@@ -22,73 +22,72 @@ INSERT INTO Drivers (name, phone, license_type, is_active) VALUES
 
 -- ============================================================
 -- USERS – Sistem Kullanıcıları
--- Şifreler: pbkdf2:sha256 ile hashlenmiş
+-- Şifreler: Werkzeug pbkdf2:sha256 ile hashlenmiş (GERÇEK)
 -- Gerçek değerler: 'Admin@2026!' / 'Ops@2026!' / 'Driver@2026!' / 'View@2026!'
 -- ⚠️ Production'da mutlaka değiştirilmeli!
 -- ============================================================
 INSERT INTO Users (username, password_hash, full_name, email, role, driver_id, is_active) VALUES
 
--- 👑 Admin
+-- 👑 Admin (Admin@2026!)
 ('admin',
- 'pbkdf2:sha256:260000$salt_admin_001$aef4d8a4b1c2e3f5d6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9',
+ 'pbkdf2:sha256:1000000$NnD8JUMynFIava0e$a6e3358221fcf9879c5bd17e970e7dfc225fd6fc80f6a8db1dc26c860cd3e0e3',
  'Sistem Yöneticisi',
  'admin@belediye.gov.tr',
  'admin', NULL, TRUE),
 
--- 🧑‍💼 Operatörler
+-- 🧑‍💼 Operatörler (Ops@2026!)
 ('operator1',
- 'pbkdf2:sha256:260000$salt_oper_001$b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2',
+ 'pbkdf2:sha256:1000000$205pVFs19XAwSNTA$0d2ebd48ce8b5601ff399fa77c383574763eec5f4eb82cda27e69f7ba6614dd3',
  'Fatma Arslan',
  'fatma.arslan@belediye.gov.tr',
  'operator', NULL, TRUE),
 
 ('operator2',
- 'pbkdf2:sha256:260000$salt_oper_002$c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3',
+ 'pbkdf2:sha256:1000000$rkS4SV7euruwddgu$c5ee3a3339d20fceeab0cae3c6bf9ce9fe2448e39f8932812bb990ee034c4336',
  'Burak Kılıç',
  'burak.kilic@belediye.gov.tr',
  'operator', NULL, TRUE),
 
--- 🚛 Şoför Kullanıcıları (driver_id ile Drivers tablosuna bağlı)
--- Kullanıcı adları: driver1..driver5 (USERS_AND_ROLES.md ile tutarlı)
+-- 🚛 Şoför Kullanıcıları (Driver@2026!)
 ('driver1',
- 'pbkdf2:sha256:260000$salt_driv_001$d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4',
+ 'pbkdf2:sha256:1000000$rOKh8d1YHpcwPJ5w$e38bef89ff55b64b5e20f3dda33fc5276671a55b97d37d842a791931154c9ae6',
  'Ahmet Yılmaz',
  'ahmet.yilmaz@belediye.gov.tr',
  'driver', 1, TRUE),
 
 ('driver2',
- 'pbkdf2:sha256:260000$salt_driv_002$e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5',
+ 'pbkdf2:sha256:1000000$V1B3m3nRRYM2IVxU$e9b9458f5c9b5254a791662ee609f9f452751110803352d8a3b46fc5e65edbcf',
  'Mehmet Kaya',
  'mehmet.kaya@belediye.gov.tr',
  'driver', 2, TRUE),
 
 ('driver3',
- 'pbkdf2:sha256:260000$salt_driv_003$f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6',
+ 'pbkdf2:sha256:1000000$UsIeMnKNDLOKTOLp$e43262353545f4f54d9641e5f8773cf9c593388def6c3f0be0f2bec41ecfd5be',
  'Ali Demir',
  'ali.demir@belediye.gov.tr',
  'driver', 3, TRUE),
 
 ('driver4',
- 'pbkdf2:sha256:260000$salt_driv_004$a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7',
+ 'pbkdf2:sha256:1000000$YLTyIX1FY02IRFZV$86e2b561fefa331750c7b374db54438567153a7f80a55fb6f72cecb8d0ff8efc',
  'Hasan Çelik',
  'hasan.celik@belediye.gov.tr',
  'driver', 4, TRUE),
 
 ('driver5',
- 'pbkdf2:sha256:260000$salt_driv_005$b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
+ 'pbkdf2:sha256:1000000$UVzQzC1cf6hKx7ss$a54e9a54323adead73435a29a1609fab1d60e90084d02607c46f32267c223634',
  'Hüseyin Şahin',
  'huseyin.sahin@belediye.gov.tr',
  'driver', 5, TRUE),
 
--- 👁️ İzleyici (Viewer)
+-- 👁️ İzleyici (View@2026!)
 ('viewer1',
- 'pbkdf2:sha256:260000$salt_view_001$c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9',
+ 'pbkdf2:sha256:1000000$loiJiHcTUW7C4J84$cef5bed20cab346da91029bc30898f5c400d86a6412fc693e47a514027ad8ad3',
  'Kadir Yılmaz',
  'kadir.yilmaz@belediye.gov.tr',
  'viewer', NULL, TRUE),
 
 ('viewer2',
- 'pbkdf2:sha256:260000$salt_view_002$d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0',
+ 'pbkdf2:sha256:1000000$4PLROfOmYWE4vgwk$060170f7161c3fac9e26caee9bae6f1aedc0365167670cd9c83eda22e345f228',
  'Selma Kara',
  'selma.kara@belediye.gov.tr',
  'viewer', NULL, TRUE);

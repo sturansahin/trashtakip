@@ -1,0 +1,3 @@
+"""
+Akıllı Belediye – Servis Katmanı
+"""

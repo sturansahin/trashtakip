@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Akıllı Belediye – Dashboard">
+    <title>Dashboard – Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar-custom" style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:1.5rem">
+            <a class="navbar-brand" href="/index.html"><span class="brand-icon">🏛️</span> Akıllı Belediye</a>
+            <div style="display:flex;gap:0.25rem">
+                <a class="nav-link active" href="/index.html">📊 Dashboard</a>
+                <a class="nav-link" href="/map.html">🗺️ Harita</a>
+                <a class="nav-link" href="/management.html" id="nav-management">⚙️ Yönetim</a>
+                <a class="nav-link" href="/reports.html">📈 Raporlar</a>
+                <a class="nav-link" href="/users.html" id="nav-users">👥 Kullanıcılar</a>
+            </div>
+        </div>
+        <div class="navbar-user">
+            <a class="nav-link" href="/profile.html">👤 <span id="navbar-user-name">Kullanıcı</span></a>
+            <a class="nav-link" href="#" id="btn-logout">🚪 Çıkış</a>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page-header">
+            <div><h1>📊 Dashboard</h1><p class="subtitle" id="welcome-msg">Hoşgeldiniz</p></div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem">
+            <div class="stat-card">
+                <div class="stat-icon blue">🚛</div>
+                <div class="stat-value" id="stat-active-trucks">--</div>
+                <div class="stat-label">Aktif Araç</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">♻️</div>
+                <div class="stat-value" id="stat-today-weight">--</div>
+                <div class="stat-label">Bugün Toplanan</div>
+                <span class="stat-change up" id="stat-weight-change">--</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">📋</div>
+                <div class="stat-value" id="stat-today-tasks">--</div>
+                <div class="stat-label">Bugünkü Görevler</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red">🔴</div>
+                <div class="stat-value" id="stat-broken">--</div>
+                <div class="stat-label">Arızalı Araç</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+            <div class="glass-card">
+                <div class="card-header-custom"><h5>📈 Son 30 Gün Çöp Toplama</h5></div>
+                <div style="height:280px"><canvas id="chart-daily"></canvas></div>
+            </div>
+            <div class="glass-card">
+                <div class="card-header-custom"><h5>🏙️ İlçe Dağılımı</h5></div>
+                <div style="height:280px"><canvas id="chart-districts"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Today's Assignments -->
+        <div class="glass-card">
+            <div class="card-header-custom"><h5>📋 Bugünkü Atamalar</h5></div>
+            <div style="overflow-x:auto">
+                <table class="table-custom">
+                    <thead><tr><th>Şoför</th><th>Kamyon</th><th>Rota</th><th>Durum</th><th>Tarih</th></tr></thead>
+                    <tbody id="assignments-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="js/auth.js"></script><script src="js/api.js"></script><script src="js/dashboard.js"></script>
+</body>
+</html>
