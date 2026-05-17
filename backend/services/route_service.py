@@ -10,7 +10,7 @@ from flask import current_app
 logger = logging.getLogger(__name__)
 
 
-def generate_route(start_coords, end_coords):
+def generate_route(start_coords, end_coords, points=None):
     """
     OpenRouteService API'sinden rota koordinatları alır.
     start_coords, end_coords: [latitude, longitude] formatında
@@ -22,17 +22,18 @@ def generate_route(start_coords, end_coords):
     if not api_key:
         raise Exception('ORS_API_KEY yapılandırılmamış')
 
-    url = f"{base_url}/directions/driving-car"
+    url = f"{base_url}/directions/driving-car/geojson"
 
     headers = {
         'Authorization': api_key,
         'Content-Type': 'application/json'
     }
+    route_points = points or [start_coords, end_coords]
     body = {
         'coordinates': [
-            [start_coords[1], start_coords[0]],  # ORS format: [lng, lat]
-            [end_coords[1], end_coords[0]]
-        ]
+            [point[1], point[0]] for point in route_points  # ORS format: [lng, lat]
+        ],
+        'instructions': False
     }
 
     try:
@@ -41,9 +42,10 @@ def generate_route(start_coords, end_coords):
         data = response.json()
 
         # ORS koordinatlarını [lat, lng] formatına çevir
-        raw_coords = data['routes'][0]['geometry']['coordinates']
+        feature = data['features'][0]
+        raw_coords = feature['geometry']['coordinates']
         coordinates = [[c[1], c[0]] for c in raw_coords]  # [lat, lng]
-        distance_km = data['routes'][0]['summary']['distance'] / 1000
+        distance_km = feature['properties']['summary']['distance'] / 1000
 
         logger.info(f"Route generated: {len(coordinates)} points, {distance_km:.2f} km")
         return coordinates, round(distance_km, 2)
@@ -54,6 +56,9 @@ def generate_route(start_coords, end_coords):
     except requests.exceptions.RequestException as e:
         logger.error(f'ORS API error: {e}')
         raise Exception(f'OpenRouteService hatası: {str(e)}')
+    except (KeyError, IndexError, TypeError) as e:
+        logger.error(f'ORS response parse error: {e}')
+        raise Exception('OpenRouteService cevabi beklenen rota formatinda degil')
 
 
 def haversine_distance(lat1, lng1, lat2, lng2):

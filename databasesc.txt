@@ -1,0 +1,5 @@
+System: MySQL
+Server: db
+Username: akilli_belediye_user
+Password: AkilliBelediye2026!
+Database: akilli_belediye
