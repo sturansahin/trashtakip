@@ -41,6 +41,7 @@ async function setupRouteBuilder() {
 
     const dateInput = document.getElementById('route-date');
     if (dateInput && !dateInput.value) dateInput.value = todayValue();
+    if (dateInput) dateInput.addEventListener('change', loadRouteBuilderData);
 
     const truckSelect = document.getElementById('route-truck');
     if (truckSelect) {
@@ -58,12 +59,12 @@ async function setupRouteBuilder() {
 
 async function loadRouteBuilderData() {
     try {
+        const assignmentDate = document.getElementById('route-date')?.value || todayValue();
         const [trucksRes, driversRes] = await Promise.all([
-            api.get('/trucks?per_page=100'),
-            api.get('/drivers?active=true')
+            api.get(`/trucks?available=true&assignment_date=${encodeURIComponent(assignmentDate)}&per_page=100`),
+            api.get(`/drivers?active=true&available=true&assignment_date=${encodeURIComponent(assignmentDate)}`)
         ]);
-        const trucks = (trucksRes.data.trucks || [])
-            .filter(t => !['broken', 'maintenance'].includes(t.status));
+        const trucks = trucksRes.data.trucks || [];
         const drivers = driversRes.data.drivers || [];
 
         fillSelect('route-truck', trucks, t => t.truck_id, t => `${t.plate} - ${getStatusText(t.status)}`);
@@ -308,6 +309,7 @@ async function createVehicleRoute() {
         drawRouteLine(route, '#22c55e');
         await loadAssignedRoutes();
         await loadLocations();
+        await loadRouteBuilderData();
 
         const message = updated
             ? `Mevcut atama guncellendi (#${assignment.assignment_id})`

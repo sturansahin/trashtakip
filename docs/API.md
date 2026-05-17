@@ -245,7 +245,10 @@ Kendi profil bilgilerini güncelle (ad, e-posta).
 ## 5. 🚛 Trucks API (Admin + Operator)
 
 ### `GET /api/trucks`
-**Query Params:** `status`, `page`, `per_page`
+**Query Params:** `status`, `available`, `assignment_date`, `page`, `per_page`
+
+- `available=true&assignment_date=YYYY-MM-DD` sadece secilen tarihte atanabilir, `idle` kamyonlari dondurur.
+- Response icinde `is_available_for_assignment`, `availability_status`, `current_assignment_id` alanlari bulunur.
 
 ### `GET /api/trucks/:id`
 
@@ -267,7 +270,10 @@ Kendi profil bilgilerini güncelle (ad, e-posta).
 ## 6. 👨‍✈️ Drivers API (Admin + Operator)
 
 ### `GET /api/drivers`
-**Query Params:** `active`
+**Query Params:** `active`, `available`, `assignment_date`
+
+- `available=true&assignment_date=YYYY-MM-DD` sadece secilen tarihte aktif atamasi olmayan aktif soforleri dondurur.
+- Response icinde `is_available_for_assignment`, `availability_status`, `current_assignment_id` alanlari bulunur.
 
 ### `POST /api/drivers`
 ```json
@@ -318,8 +324,10 @@ Kendi profil bilgilerini güncelle (ad, e-posta).
 
 **İş Kuralları:**
 - Aynı kamyon aynı güne iki kez atanamaz
-- Kamyon `active` veya `idle` olmalı
+- Kamyon `idle` olmalı ve seçilen tarihte aktif ataması olmamalı
 - Şoför aktif olmalı
+- Şoförün seçilen tarihte `pending` veya `in_progress` ataması olmamalı
+- Başarılı atama `in_progress` oluşturulur ve kamyon `active` yapılır
 
 ### `PUT /api/assignments/:id/status`
 **Erişim:** Admin, Operator → Tüm durumlar | Driver → Sadece `in_progress` / `completed`

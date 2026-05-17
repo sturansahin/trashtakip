@@ -132,6 +132,9 @@ CREATE TABLE Assignments (
     route_id INT NOT NULL,
     assignment_date DATE NOT NULL COMMENT 'Atama tarihi',
     status ENUM('pending', 'in_progress', 'completed', 'cancelled') NOT NULL DEFAULT 'pending' COMMENT 'Atama durumu',
+    active_driver_date DATE GENERATED ALWAYS AS (
+        CASE WHEN status IN ('pending', 'in_progress') THEN assignment_date ELSE NULL END
+    ) STORED COMMENT 'Aktif atamalar icin sofor/tarih tekilligi',
     created_by INT DEFAULT NULL COMMENT 'Atamanın yapıldığı kullanıcı (admin/operator)',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -141,6 +144,7 @@ CREATE TABLE Assignments (
     FOREIGN KEY (created_by) REFERENCES Users(user_id) ON DELETE SET NULL ON UPDATE CASCADE,
 
     UNIQUE INDEX idx_truck_date (truck_id, assignment_date),
+    UNIQUE INDEX idx_driver_active_date (driver_id, active_driver_date),
     INDEX idx_driver (driver_id),
     INDEX idx_route (route_id),
     INDEX idx_date (assignment_date),

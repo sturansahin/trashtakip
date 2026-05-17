@@ -7,26 +7,62 @@ from app import db
 from models.driver import Driver
 from models.assignment import Assignment
 from routes.auth_routes import jwt_required, role_required
+from services.assignment_service import (
+    AssignmentRuleError,
+    active_assignments_by_driver,
+    enrich_driver_dict,
+    error_payload,
+    is_driver_available_for_assignment,
+    parse_optional_assignment_date
+)
 
 driver_bp = Blueprint('drivers', __name__)
+
+
+def _truthy(value):
+    return str(value).lower() in ('1', 'true', 'yes')
 
 
 @driver_bp.route('', methods=['GET'])
 @jwt_required
 def get_drivers():
     active = request.args.get('active')
+    available_only = _truthy(request.args.get('available'))
+    try:
+        assignment_date = parse_optional_assignment_date(
+            request.args.get('assignment_date') or request.args.get('date')
+        )
+    except AssignmentRuleError as exc:
+        return jsonify(error_payload(exc)), exc.status_code
+
     query = Driver.query
     if active is not None:
         query = query.filter_by(is_active=active.lower() == 'true')
     drivers = query.order_by(Driver.driver_id).all()
-    return jsonify({'success': True, 'data': {'drivers': [d.to_dict() for d in drivers]}}), 200
+    active_map = active_assignments_by_driver(assignment_date)
+    if available_only:
+        drivers = [
+            driver for driver in drivers
+            if is_driver_available_for_assignment(driver, assignment_date, active_map)
+        ]
+    return jsonify({
+        'success': True,
+        'data': {'drivers': [enrich_driver_dict(d, assignment_date, active_map) for d in drivers]}
+    }), 200
 
 
 @driver_bp.route('/<int:driver_id>', methods=['GET'])
 @jwt_required
 def get_driver(driver_id):
     driver = Driver.query.get_or_404(driver_id)
-    return jsonify({'success': True, 'data': driver.to_dict()}), 200
+    try:
+        assignment_date = parse_optional_assignment_date(
+            request.args.get('assignment_date') or request.args.get('date')
+        )
+    except AssignmentRuleError as exc:
+        return jsonify(error_payload(exc)), exc.status_code
+    active_map = active_assignments_by_driver(assignment_date)
+    return jsonify({'success': True, 'data': enrich_driver_dict(driver, assignment_date, active_map)}), 200
 
 
 @driver_bp.route('', methods=['POST'])
@@ -72,7 +108,21 @@ def update_driver(driver_id):
     if 'license_type' in data and data['license_type'] in ('B', 'C', 'CE', 'D'):
         driver.license_type = data['license_type']
     if 'is_active' in data:
-        driver.is_active = bool(data['is_active'])
+        new_active = bool(data['is_active'])
+        if not new_active:
+            active_assignment = Assignment.query.filter(
+                Assignment.driver_id == driver_id,
+                Assignment.status.in_(['pending', 'in_progress'])
+            ).first()
+            if active_assignment:
+                return jsonify({
+                    'success': False,
+                    'error': {
+                        'code': 'CONFLICT',
+                        'message': 'Aktif atamasi olan sofor pasif yapilamaz'
+                    }
+                }), 409
+        driver.is_active = new_active
     db.session.commit()
     return jsonify({'success': True, 'data': driver.to_dict(), 'message': 'Şoför güncellendi'}), 200
 

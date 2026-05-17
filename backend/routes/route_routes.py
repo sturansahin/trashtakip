@@ -10,6 +10,14 @@ from models.driver import Driver
 from models.route import Route
 from models.truck import Truck
 from routes.auth_routes import jwt_required, role_required
+from services.assignment_service import (
+    AssignmentRuleError,
+    create_assignment,
+    error_payload,
+    get_active_assignment_for_driver,
+    get_active_assignment_for_truck,
+    parse_assignment_date
+)
 from services.route_service import generate_route
 
 route_bp = Blueprint('routes', __name__)
@@ -51,31 +59,53 @@ def _normalize_route_points(data, errors):
 def _validate_assignment(data, errors):
     truck_id = data.get('truck_id')
     driver_id = data.get('driver_id')
-    assignment_date = data.get('assignment_date')
+    assignment_date_value = data.get('assignment_date')
 
     if not truck_id:
         errors.append('Kamyon secin')
     if not driver_id:
         errors.append('Sofor secin')
-    if not assignment_date:
+    if not assignment_date_value:
         errors.append('Tarih secin')
 
     if errors:
-        return None, None, None, None
+        return None, None, None, None, None
+
+    try:
+        truck_id = int(truck_id)
+        driver_id = int(driver_id)
+        assignment_date = parse_assignment_date(assignment_date_value)
+    except (TypeError, ValueError):
+        errors.append('Kamyon ve sofor sayisal olmali')
+        return None, None, None, None, None
+    except AssignmentRuleError as exc:
+        errors.append(exc.message)
+        return None, None, None, None, None
 
     truck = Truck.query.get(truck_id)
     if not truck:
         errors.append('Kamyon bulunamadi')
-    elif truck.status in ('broken', 'maintenance'):
-        errors.append(f'Kamyon durumu uygun degil: {truck.status}')
+    elif truck.status != 'idle':
+        errors.append(f'Kamyon musait degil: {truck.status}')
+    elif get_active_assignment_for_truck(truck_id, assignment_date):
+        errors.append('Kamyonun secilen tarihte aktif atamasi var')
 
     driver = Driver.query.get(driver_id)
     if not driver:
         errors.append('Sofor bulunamadi')
     elif not driver.is_active:
         errors.append('Sofor aktif degil')
+    elif get_active_assignment_for_driver(driver_id, assignment_date):
+        errors.append('Soforun secilen tarihte aktif atamasi var')
 
-    return truck, driver, truck_id, assignment_date
+    existing = Assignment.query.filter_by(
+        truck_id=truck_id,
+        assignment_date=assignment_date
+    ).first()
+    if existing:
+        errors.append('Kamyon secilen tarihte zaten atanmis')
+
+    return truck, driver, truck_id, driver_id, assignment_date
 
 
 def _build_route(route_name, district, points, coordinates, distance_km):
@@ -159,62 +189,47 @@ def generate_and_assign():
     route_name = data.get('route_name', '').strip()
     district = (data.get('district') or 'Harita').strip() or 'Harita'
     points = _normalize_route_points(data, errors)
-    _, _, truck_id, assignment_date = _validate_assignment(data, errors)
-    driver_id = data.get('driver_id')
+    _, _, truck_id, driver_id, assignment_date = _validate_assignment(data, errors)
 
     if not route_name:
         errors.append('Rota adi zorunludur')
     if errors:
         return jsonify({'success': False, 'error': {'code': 'VALIDATION_ERROR', 'message': ', '.join(errors)}}), 400
 
-    existing = Assignment.query.filter_by(
-        truck_id=truck_id,
-        assignment_date=assignment_date
-    ).first()
-    if existing and existing.status == 'completed':
-        return jsonify({
-            'success': False,
-            'error': {'code': 'CONFLICT', 'message': 'Tamamlanmis atama degistirilemez'}
-        }), 409
-
     try:
         coordinates, distance_km = generate_route(points[0], points[-1], points=points)
+    except Exception as e:
+        return jsonify({'success': False, 'error': {'code': 'EXTERNAL_ERROR', 'message': str(e)}}), 502
+
+    try:
         route = _build_route(route_name, district, points, coordinates, distance_km)
         db.session.add(route)
         db.session.flush()
-
-        if existing:
-            existing.driver_id = driver_id
-            existing.route_id = route.route_id
-            if existing.status == 'cancelled':
-                existing.status = 'pending'
-            assignment = existing
-            updated = True
-        else:
-            assignment = Assignment(
-                truck_id=truck_id,
-                driver_id=driver_id,
-                route_id=route.route_id,
-                assignment_date=assignment_date,
-                status='pending',
-                created_by=g.user_id
-            )
-            db.session.add(assignment)
-            updated = False
+        assignment = create_assignment(
+            truck_id=truck_id,
+            driver_id=driver_id,
+            route_id=route.route_id,
+            assignment_date=assignment_date,
+            created_by=g.user_id,
+            initial_status='in_progress'
+        )
 
         db.session.commit()
+    except AssignmentRuleError as exc:
+        db.session.rollback()
+        return jsonify(error_payload(exc)), exc.status_code
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': {'code': 'EXTERNAL_ERROR', 'message': str(e)}}), 502
+        return jsonify({'success': False, 'error': {'code': 'INTERNAL_ERROR', 'message': str(e)}}), 500
 
     return jsonify({
         'success': True,
         'data': {
             'route': route.to_dict(include_coordinates=True),
             'assignment': assignment.to_dict(),
-            'updated_existing_assignment': updated
+            'updated_existing_assignment': False
         },
-        'message': 'Rota araca atandi'
+        'message': 'Rota araca atandi ve gorev baslatildi'
     }), 201
 
 
