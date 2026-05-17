@@ -16,6 +16,7 @@ ACTIVE_ASSIGNMENT_STATUSES = ('pending', 'in_progress')
 VALID_ASSIGNMENT_STATUSES = ('pending', 'in_progress', 'completed', 'cancelled')
 TERMINAL_ASSIGNMENT_STATUSES = ('completed', 'cancelled')
 AVAILABLE_TRUCK_STATUS = 'idle'
+ASSIGNABLE_TRUCK_STATUSES = ('idle', 'active')
 
 
 class AssignmentRuleError(Exception):
@@ -99,55 +100,59 @@ def active_assignments_by_truck(assignment_date=None):
     query = Assignment.query.filter(Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES))
     if assignment_date:
         query = query.filter(Assignment.assignment_date == assignment_date)
-    return {assignment.truck_id: assignment for assignment in query.all()}
+    assignments_by_truck = {}
+    for assignment in query.order_by(Assignment.assignment_id).all():
+        assignments_by_truck.setdefault(assignment.truck_id, []).append(assignment)
+    return assignments_by_truck
 
 
 def active_assignments_by_driver(assignment_date=None):
     query = Assignment.query.filter(Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES))
     if assignment_date:
         query = query.filter(Assignment.assignment_date == assignment_date)
-    return {assignment.driver_id: assignment for assignment in query.all()}
+    assignments_by_driver = {}
+    for assignment in query.order_by(Assignment.assignment_id).all():
+        assignments_by_driver.setdefault(assignment.driver_id, []).append(assignment)
+    return assignments_by_driver
 
 
 def is_truck_available_for_assignment(truck, assignment_date, active_map=None):
-    if truck.status != AVAILABLE_TRUCK_STATUS:
+    if truck.status not in ASSIGNABLE_TRUCK_STATUSES:
         return False
-    assignment = (
-        active_map.get(truck.truck_id)
-        if active_map is not None
-        else get_active_assignment_for_truck(truck.truck_id, assignment_date)
-    )
-    return assignment is None
+    return True
 
 
 def is_driver_available_for_assignment(driver, assignment_date, active_map=None):
-    if not driver.is_active:
-        return False
-    assignment = (
-        active_map.get(driver.driver_id)
-        if active_map is not None
-        else get_active_assignment_for_driver(driver.driver_id, assignment_date)
-    )
-    return assignment is None
+    return driver.is_active
 
 
 def enrich_truck_dict(truck, assignment_date=None, active_map=None):
     payload = truck.to_dict()
     if assignment_date is None:
         assignment_date = date.today()
-    active_assignment = (
+    active_assignments = (
         active_map.get(truck.truck_id)
         if active_map is not None
-        else get_active_assignment_for_truck(truck.truck_id, assignment_date)
+        else Assignment.query.filter(
+            Assignment.truck_id == truck.truck_id,
+            Assignment.assignment_date == assignment_date,
+            Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES)
+        ).order_by(Assignment.assignment_id).all()
     )
+    if active_assignments and not isinstance(active_assignments, list):
+        active_assignments = [active_assignments]
+    active_assignments = active_assignments or []
     payload['current_assignment_id'] = (
-        active_assignment.assignment_id if active_assignment else None
+        active_assignments[0].assignment_id if active_assignments else None
     )
+    payload['current_assignment_count'] = len(active_assignments)
     payload['is_available_for_assignment'] = (
-        truck.status == AVAILABLE_TRUCK_STATUS and active_assignment is None
+        truck.status in ASSIGNABLE_TRUCK_STATUSES
     )
     if truck.status in ('maintenance', 'broken'):
         payload['availability_status'] = truck.status
+    elif active_assignments:
+        payload['availability_status'] = 'assigned'
     elif payload['is_available_for_assignment']:
         payload['availability_status'] = 'available'
     else:
@@ -159,21 +164,29 @@ def enrich_driver_dict(driver, assignment_date=None, active_map=None):
     payload = driver.to_dict()
     if assignment_date is None:
         assignment_date = date.today()
-    active_assignment = (
+    active_assignments = (
         active_map.get(driver.driver_id)
         if active_map is not None
-        else get_active_assignment_for_driver(driver.driver_id, assignment_date)
+        else Assignment.query.filter(
+            Assignment.driver_id == driver.driver_id,
+            Assignment.assignment_date == assignment_date,
+            Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES)
+        ).order_by(Assignment.assignment_id).all()
     )
+    if active_assignments and not isinstance(active_assignments, list):
+        active_assignments = [active_assignments]
+    active_assignments = active_assignments or []
     payload['current_assignment_id'] = (
-        active_assignment.assignment_id if active_assignment else None
+        active_assignments[0].assignment_id if active_assignments else None
     )
+    payload['current_assignment_count'] = len(active_assignments)
     payload['is_available_for_assignment'] = (
-        driver.is_active and active_assignment is None
+        driver.is_active
     )
     if not driver.is_active:
         payload['availability_status'] = 'inactive'
-    elif active_assignment:
-        payload['availability_status'] = 'busy'
+    elif active_assignments:
+        payload['availability_status'] = 'assigned'
     else:
         payload['availability_status'] = 'available'
     return payload
@@ -194,41 +207,26 @@ def assert_route_exists(route_id):
     return route
 
 
-def assert_can_create_assignment(truck, driver, assignment_date):
-    if truck.status != AVAILABLE_TRUCK_STATUS:
+def assert_can_create_assignment(truck, driver, route_id, assignment_date):
+    if truck.status not in ASSIGNABLE_TRUCK_STATUSES:
         raise AssignmentRuleError(
             409,
             'CONFLICT',
-            f'Kamyon musait degil. Mevcut durum: {truck.status}'
+            f'Kamyon atamaya uygun degil. Mevcut durum: {truck.status}'
         )
     if not driver.is_active:
         raise AssignmentRuleError(409, 'CONFLICT', 'Sofor aktif degil')
 
-    truck_assignment = get_active_assignment_for_truck(truck.truck_id, assignment_date)
-    if truck_assignment:
-        raise AssignmentRuleError(
-            409,
-            'CONFLICT',
-            'Bu kamyonun secilen tarihte aktif atamasi var'
-        )
-
-    driver_assignment = get_active_assignment_for_driver(driver.driver_id, assignment_date)
-    if driver_assignment:
-        raise AssignmentRuleError(
-            409,
-            'CONFLICT',
-            'Bu soforun secilen tarihte aktif atamasi var'
-        )
-
-    existing_truck_assignment = Assignment.query.filter_by(
-        truck_id=truck.truck_id,
-        assignment_date=assignment_date
+    existing_route_assignment = Assignment.query.filter(
+        Assignment.route_id == route_id,
+        Assignment.assignment_date == assignment_date,
+        Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES)
     ).first()
-    if existing_truck_assignment:
+    if existing_route_assignment:
         raise AssignmentRuleError(
             409,
             'CONFLICT',
-            'Bu kamyon secilen tarihte zaten atanmis'
+            'Bu rota secilen tarihte zaten aktif bir ekibe atanmis'
         )
 
 
@@ -258,7 +256,7 @@ def create_assignment(truck_id, driver_id, route_id, assignment_date, created_by
         raise AssignmentRuleError(404, 'NOT_FOUND', 'Sofor bulunamadi')
 
     assert_route_exists(route_id)
-    assert_can_create_assignment(truck, driver, assignment_date)
+    assert_can_create_assignment(truck, driver, route_id, assignment_date)
 
     assignment = Assignment(
         truck_id=truck_id,
@@ -294,28 +292,17 @@ def assert_can_activate_assignment(assignment):
     if not driver.is_active:
         raise AssignmentRuleError(409, 'CONFLICT', 'Sofor aktif degil')
 
-    truck_assignment = get_active_assignment_for_truck(
-        assignment.truck_id,
-        assignment.assignment_date,
-        exclude_assignment_id=assignment.assignment_id
-    )
-    if truck_assignment:
+    route_assignment = Assignment.query.filter(
+        Assignment.route_id == assignment.route_id,
+        Assignment.assignment_date == assignment.assignment_date,
+        Assignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES),
+        Assignment.assignment_id != assignment.assignment_id
+    ).first()
+    if route_assignment:
         raise AssignmentRuleError(
             409,
             'CONFLICT',
-            'Bu kamyonun secilen tarihte baska aktif atamasi var'
-        )
-
-    driver_assignment = get_active_assignment_for_driver(
-        assignment.driver_id,
-        assignment.assignment_date,
-        exclude_assignment_id=assignment.assignment_id
-    )
-    if driver_assignment:
-        raise AssignmentRuleError(
-            409,
-            'CONFLICT',
-            'Bu soforun secilen tarihte baska aktif atamasi var'
+            'Bu rota secilen tarihte baska aktif atamada kullaniliyor'
         )
 
 

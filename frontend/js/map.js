@@ -1,7 +1,12 @@
 /**
- * Akilli Belediye - Harita Modulu (Leaflet.js)
+ * Akıllı Belediye - Harita Modülü (Leaflet.js)
  */
-let map, markers = {}, polylines = {}, refreshInterval;
+let map, refreshInterval, routeRefreshInterval;
+let assignedRoutesFitDone = false;
+const markers = {};
+const polylines = { assignmentRoutes: [] };
+const truckTrails = {};
+const TARSUS_CENTER = [36.9177, 34.8928];
 
 const routeDraft = {
     pointMode: null,
@@ -18,10 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loadLocations();
     loadAssignedRoutes();
     refreshInterval = setInterval(loadLocations, 2000);
+    routeRefreshInterval = setInterval(loadAssignedRoutes, 15000);
 });
 
 function initMap() {
-    map = L.map('map-container', { zoomControl: true }).setView([41.0082, 28.9784], 12);
+    map = L.map('map-container', { zoomControl: true }).setView(TARSUS_CENTER, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap',
         maxZoom: 19
@@ -70,7 +76,7 @@ async function loadRouteBuilderData() {
         fillSelect('route-truck', trucks, t => t.truck_id, t => `${t.plate} - ${getStatusText(t.status)}`);
         fillSelect('route-driver', drivers, d => d.driver_id, d => `${d.name} (${d.license_type})`);
     } catch (e) {
-        setRouteStatus(e.message || 'Liste verileri alinamadi', 'error');
+        setRouteStatus(e.message || 'Liste verileri alınamadı', 'error');
     }
 }
 
@@ -79,7 +85,10 @@ async function loadLocations() {
         const res = await api.get('/trucks/location');
         const locations = res.data.locations || [];
         updateSidebar(locations);
-        locations.forEach(loc => updateMarker(loc));
+        locations.forEach(loc => {
+            updateMarker(loc);
+            drawTruckTrail(loc);
+        });
     } catch (e) {
         console.error('Location error:', e);
     }
@@ -88,7 +97,8 @@ async function loadLocations() {
 async function loadAssignedRoutes() {
     try {
         clearAssignedRouteLines();
-        const res = await api.get('/assignments?per_page=100');
+        const date = todayValue();
+        const res = await api.get(`/assignments?date=${encodeURIComponent(date)}&per_page=100`);
         const assignments = (res.data.assignments || [])
             .filter(a => ['pending', 'in_progress'].includes(a.status));
         const routeIds = [...new Set(assignments.map(a => a.route_id).filter(Boolean))];
@@ -99,20 +109,31 @@ async function loadAssignedRoutes() {
             return [id, routeRes.data];
         }));
         const routesById = Object.fromEntries(routePairs);
+        const bounds = L.latLngBounds([]);
 
         polylines.assignmentRoutes = assignments
             .map(assignment => {
                 const route = routesById[assignment.route_id];
-                if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) return null;
-                const line = L.polyline(route.coordinates, {
-                    color: assignment.status === 'in_progress' ? '#22c55e' : '#3b82f6',
-                    weight: 3,
-                    opacity: 0.42
+                const coordinates = normalizeCoordinates(route?.coordinates);
+                if (!route || coordinates.length < 2) return null;
+
+                const line = L.polyline(coordinates, {
+                    color: assignment.status === 'in_progress' ? '#2563eb' : '#64748b',
+                    weight: 4,
+                    opacity: 0.36
                 }).addTo(map);
                 line.bindPopup(assignmentPopup(assignment, route));
+                line.getBounds().isValid() && bounds.extend(line.getBounds());
+                if (line.bringToBack) line.bringToBack();
                 return line;
             })
             .filter(Boolean);
+
+        if (!assignedRoutesFitDone && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
+            assignedRoutesFitDone = true;
+        }
+        bringTrailsToFront();
     } catch (e) {
         console.error('Assigned route error:', e);
     }
@@ -126,8 +147,9 @@ function clearAssignedRouteLines() {
 function assignmentPopup(assignment, route) {
     return `<div style="font-family:Inter,sans-serif;font-size:13px">
         <strong>${escapeHtml(route.route_name)}</strong><br>
+        <span>Mahalle: ${escapeHtml(route.district || '-')}</span><br>
         <span>Kamyon: ${escapeHtml(assignment.truck?.plate || '-')}</span><br>
-        <span>Sofor: ${escapeHtml(assignment.driver?.name || '-')}</span><br>
+        <span>Şoför: ${escapeHtml(assignment.driver?.name || '-')}</span><br>
         <span>Tarih: ${escapeHtml(assignment.assignment_date || '-')}</span><br>
         <span>Durum: ${getStatusText(assignment.status)}</span>
     </div>`;
@@ -148,6 +170,37 @@ function updateMarker(loc) {
     }
 }
 
+function drawTruckTrail(loc) {
+    const coordinates = normalizeCoordinates(loc.trail_coordinates);
+    const truckId = loc.truck_id;
+    if (coordinates.length < 2) {
+        if (truckTrails[truckId]) {
+            map.removeLayer(truckTrails[truckId]);
+            delete truckTrails[truckId];
+        }
+        return;
+    }
+
+    if (truckTrails[truckId]) {
+        truckTrails[truckId].setLatLngs(coordinates);
+    } else {
+        truckTrails[truckId] = L.polyline(coordinates, {
+            color: '#facc15',
+            weight: 6,
+            opacity: 0.95,
+            lineCap: 'round',
+            lineJoin: 'round'
+        }).addTo(map);
+    }
+    if (truckTrails[truckId].bringToFront) truckTrails[truckId].bringToFront();
+    if (markers[truckId]?.bringToFront) markers[truckId].bringToFront();
+}
+
+function bringTrailsToFront() {
+    Object.values(truckTrails).forEach(line => line.bringToFront && line.bringToFront());
+    Object.values(markers).forEach(marker => marker.bringToFront && marker.bringToFront());
+}
+
 function truckIcon(color) {
     return L.divIcon({
         className: 'truck-marker-icon',
@@ -158,9 +211,14 @@ function truckIcon(color) {
 }
 
 function popupContent(loc) {
+    const routeText = loc.route_count > 1
+        ? `${escapeHtml(loc.route_name || '-')} (${loc.route_count} rota)`
+        : escapeHtml(loc.route_name || '-');
     return `<div style="font-family:Inter,sans-serif;font-size:13px">
         <strong>${escapeHtml(loc.plate)}</strong><br>
         <span>Model: ${escapeHtml(loc.model || '-')}</span><br>
+        <span>Aktif mahalle: ${escapeHtml(loc.district || '-')}</span><br>
+        <span>Rota planı: ${routeText}</span><br>
         <span>Hiz: ${loc.speed || 0} km/h</span><br>
         <span>Durum: ${getStatusText(loc.status)}</span><br>
         <small style="color:#888">${formatDateTime(loc.timestamp)}</small>
@@ -175,21 +233,27 @@ function updateSidebar(locations) {
     const filtered = locations.filter(l => {
         const plate = (l.plate || '').toLowerCase();
         const model = (l.model || '').toLowerCase();
-        return !search || plate.includes(search) || model.includes(search);
+        const route = (l.route_name || '').toLowerCase();
+        const district = (l.district || '').toLowerCase();
+        return !search || plate.includes(search) || model.includes(search)
+            || route.includes(search) || district.includes(search);
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = '<div class="route-readout">Kayit bulunamadi</div>';
+        list.innerHTML = '<div class="route-readout">Kayıt bulunamadı</div>';
         return;
     }
 
     list.innerHTML = filtered.map(l => `
         <div class="sidebar-truck-item" onclick="focusTruck(${l.truck_id}, ${l.latitude}, ${l.longitude})">
-            <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
                 <strong style="font-size:0.85rem">${escapeHtml(l.plate)}</strong>
                 <span class="status-badge ${l.status}" style="font-size:0.7rem">${getStatusText(l.status)}</span>
             </div>
             <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">${l.speed || 0} km/h</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px">
+                ${escapeHtml(l.district || 'Atama yok')}${l.route_count > 1 ? ` +${l.route_count - 1} rota` : ''}
+            </div>
         </div>
     `).join('');
 }
@@ -215,7 +279,7 @@ function setRoutePointMode(mode) {
     routeDraft.pointMode = mode;
     document.getElementById('pick-point')?.classList.toggle('active', mode === 'point');
 
-    if (mode === 'point') setRouteStatus('Haritaya tiklayarak rota noktalari ekleyin');
+    if (mode === 'point') setRouteStatus('Haritaya tıklayarak rota noktaları ekleyin');
     else setRouteStatus('');
 }
 
@@ -292,9 +356,10 @@ async function createVehicleRoute() {
             button.textContent = 'Kaydediliyor...';
         }
 
-        setRouteStatus('Rota uretiliyor ve atama kaydediliyor...');
+        setRouteStatus('En hızlı rota üretiliyor ve atama kaydediliyor...');
         const res = await api.post('/routes/generate-and-assign', {
             route_name: form.routeName,
+            district: 'Tarsus',
             points: form.points,
             truck_id: form.truckId,
             driver_id: form.driverId,
@@ -307,23 +372,25 @@ async function createVehicleRoute() {
 
         removeDraftPoints();
         drawRouteLine(route, '#22c55e');
+        assignedRoutesFitDone = false;
         await loadAssignedRoutes();
         await loadLocations();
         await loadRouteBuilderData();
 
         const message = updated
-            ? `Mevcut atama guncellendi (#${assignment.assignment_id})`
-            : `Rota atandi (#${assignment.assignment_id})`;
+            ? `Mevcut atama güncellendi (#${assignment.assignment_id})`
+            : `Rota atandı (#${assignment.assignment_id})`;
         showToast(message);
         setRouteStatus(message, 'success');
     } catch (e) {
-        const message = e.message || 'Rota olusturulamadi';
+        const message = e.message || 'Rota oluşturulamadı';
         setRouteStatus(message, 'error');
         showToast(message, 'error');
     } finally {
         if (button) {
             button.disabled = false;
-            button.textContent = 'Rota Olustur ve Ata';
+            button.innerHTML = '<i data-lucide="send"></i>Rota Oluştur ve Ata';
+            UI.refreshIcons(button);
         }
     }
 }
@@ -331,18 +398,18 @@ async function createVehicleRoute() {
 async function showSelectedTruckRoute(quiet = false) {
     const truckId = parseInt(document.getElementById('route-truck')?.value, 10) || routeDraft.activeTruckId;
     if (!truckId) {
-        if (!quiet) setRouteStatus('Kamyon secin', 'warning');
+        if (!quiet) setRouteStatus('Kamyon seçin', 'warning');
         return;
     }
 
     try {
-        if (!quiet) setRouteStatus('Atama araniyor...');
+        if (!quiet) setRouteStatus('Atama aranıyor...');
         const res = await api.get(`/assignments?truck_id=${truckId}&per_page=50`);
         const assignments = res.data.assignments || [];
         const assignment = assignments.find(a => ['in_progress', 'pending'].includes(a.status)) || assignments[0];
 
         if (!assignment) {
-            if (!quiet) setRouteStatus('Secili kamyon icin atama bulunamadi', 'warning');
+            if (!quiet) setRouteStatus('Seçili kamyon için atama bulunamadı', 'warning');
             return;
         }
 
@@ -354,15 +421,16 @@ async function showSelectedTruckRoute(quiet = false) {
         if (driverSelect) driverSelect.value = String(assignment.driver_id);
         if (dateInput && assignment.assignment_date) dateInput.value = assignment.assignment_date;
 
-        setRouteStatus(`${routeRes.data.route_name} haritada gosteriliyor`, 'success');
+        setRouteStatus(`${routeRes.data.route_name} haritada gösteriliyor`, 'success');
     } catch (e) {
-        if (!quiet) setRouteStatus(e.message || 'Atama rotasi alinamadi', 'error');
+        if (!quiet) setRouteStatus(e.message || 'Atama rotası alınamadı', 'error');
     }
 }
 
 function drawRouteLine(route, color) {
-    if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
-        setRouteStatus('Rota koordinati bulunamadi', 'warning');
+    const coordinates = normalizeCoordinates(route?.coordinates);
+    if (!route || coordinates.length < 2) {
+        setRouteStatus('Rota koordinatı bulunamadı', 'warning');
         return;
     }
 
@@ -370,13 +438,14 @@ function drawRouteLine(route, color) {
         map.removeLayer(polylines.activeRoute);
     }
 
-    polylines.activeRoute = L.polyline(route.coordinates, {
+    polylines.activeRoute = L.polyline(coordinates, {
         color,
         weight: 5,
         opacity: 0.92
     }).addTo(map);
 
     map.fitBounds(polylines.activeRoute.getBounds(), { padding: [32, 32] });
+    bringTrailsToFront();
 }
 
 function clearRouteDraft() {
@@ -412,10 +481,10 @@ function getRouteForm() {
 
 function validateRouteForm(form) {
     const errors = [];
-    if (!form.truckId) errors.push('Kamyon secin');
-    if (!form.driverId) errors.push('Sofor secin');
-    if (!form.assignmentDate) errors.push('Tarih secin');
-    if (!form.routeName) errors.push('Rota adi girin');
+    if (!form.truckId) errors.push('Kamyon seçin');
+    if (!form.driverId) errors.push('Şoför seçin');
+    if (!form.assignmentDate) errors.push('Tarih seçin');
+    if (!form.routeName) errors.push('Rota adı girin');
     if (!Array.isArray(form.points) || form.points.length < 2) errors.push('En az iki nokta ekleyin');
     return errors;
 }
@@ -427,7 +496,7 @@ function prefillRouteName() {
 
     const selected = truckSelect.options[truckSelect.selectedIndex]?.text || 'Kamyon';
     const plate = selected.split(' - ')[0];
-    nameInput.value = `${plate} rotasi ${todayValue()}`;
+    nameInput.value = `${plate} Tarsus rotası ${todayValue()}`;
 }
 
 function updateRouteReadout() {
@@ -435,8 +504,8 @@ function updateRouteReadout() {
     const endLabel = document.getElementById('route-end-label');
     const start = routeDraft.points[0];
     const end = routeDraft.points.length > 1 ? routeDraft.points[routeDraft.points.length - 1] : null;
-    if (startLabel) startLabel.textContent = `Baslangic: ${formatPoint(start)}`;
-    if (endLabel) endLabel.textContent = `Bitis: ${formatPoint(end)}`;
+    if (startLabel) startLabel.textContent = `Başlangıç: ${formatPoint(start)}`;
+    if (endLabel) endLabel.textContent = `Bitiş: ${formatPoint(end)}`;
 }
 
 function renderRoutePointList() {
@@ -444,15 +513,15 @@ function renderRoutePointList() {
     if (!list) return;
 
     if (routeDraft.points.length === 0) {
-        list.innerHTML = '<div class="route-readout">Henuz nokta eklenmedi</div>';
+        list.innerHTML = '<div class="route-readout">Henüz nokta eklenmedi</div>';
         return;
     }
 
     list.innerHTML = routeDraft.points.map((point, index) => {
         const label = index === 0
-            ? 'Baslangic'
+            ? 'Başlangıç'
             : index === routeDraft.points.length - 1
-                ? 'Bitis'
+                ? 'Bitiş'
                 : `Durak ${index + 1}`;
         return `<div class="route-point-row"><span>${label}</span><span>${formatPoint(point)}</span></div>`;
     }).join('');
@@ -469,13 +538,29 @@ function fillSelect(id, items, valueFn, labelFn) {
     const select = document.getElementById(id);
     if (!select) return;
     select.innerHTML = '';
-    select.add(new Option('Secin...', ''));
+    select.add(new Option('Seçin...', ''));
     items.forEach(item => select.add(new Option(labelFn(item), String(valueFn(item)))));
 }
 
 function formatPoint(point) {
-    if (!point) return 'secilmedi';
+    if (!point) return 'seçilmedi';
     return `${point[0].toFixed(5)}, ${point[1].toFixed(5)}`;
+}
+
+function normalizeCoordinates(value) {
+    let coordinates = value || [];
+    if (typeof coordinates === 'string') {
+        try {
+            coordinates = JSON.parse(coordinates);
+        } catch {
+            return [];
+        }
+    }
+    if (!Array.isArray(coordinates)) return [];
+    return coordinates
+        .filter(point => Array.isArray(point) && point.length === 2)
+        .map(point => [Number(point[0]), Number(point[1])])
+        .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
 }
 
 function roundCoord(value) {

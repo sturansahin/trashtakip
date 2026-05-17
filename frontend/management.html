@@ -1,84 +1,124 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yönetim – Akıllı Belediye</title>
-    <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetim - Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css?v=20260518-ui">
 </head>
 <body>
-    <nav class="navbar-custom" style="display:flex;align-items:center;justify-content:space-between">
-        <div style="display:flex;align-items:center;gap:1.5rem">
-            <a class="navbar-brand" href="/index.html"><span class="brand-icon">🏛️</span> Akıllı Belediye</a>
-            <div style="display:flex;gap:0.25rem">
-                <a class="nav-link" href="/index.html">📊 Dashboard</a>
-                <a class="nav-link" href="/map.html">🗺️ Harita</a>
-                <a class="nav-link active" href="/management.html" id="nav-management">⚙️ Yönetim</a>
-                <a class="nav-link" href="/reports.html">📈 Raporlar</a>
-                <a class="nav-link" href="/users.html" id="nav-users">👥 Kullanıcılar</a>
+    <nav class="navbar-custom">
+        <div class="navbar-left">
+            <a class="navbar-brand" href="/index.html">
+                <span class="brand-mark"><i data-lucide="building-2"></i></span>
+                Akıllı Belediye
+            </a>
+            <div class="navbar-menu">
+                <a class="nav-link" href="/index.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+                <a class="nav-link" href="/map.html"><i data-lucide="map"></i>Harita</a>
+                <a class="nav-link active" href="/management.html" id="nav-management"><i data-lucide="settings"></i>Yönetim</a>
+                <a class="nav-link" href="/reports.html"><i data-lucide="bar-chart-3"></i>Raporlar</a>
+                <a class="nav-link" href="/users.html" id="nav-users"><i data-lucide="users"></i>Kullanıcılar</a>
             </div>
         </div>
         <div class="navbar-user">
-            <a class="nav-link" href="/profile.html">👤 <span id="navbar-user-name">Kullanıcı</span></a>
-            <a class="nav-link" href="#" id="btn-logout">🚪 Çıkış</a>
+            <a class="nav-link" href="/profile.html"><i data-lucide="circle-user-round"></i><span id="navbar-user-name">Kullanıcı</span></a>
+            <a class="nav-link" href="#" id="btn-logout"><i data-lucide="log-out"></i>Çıkış</a>
         </div>
     </nav>
-    <div class="main-content">
-        <div class="page-header"><h1>⚙️ Yönetim Paneli</h1></div>
-        <!-- Tabs -->
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1><span class="page-icon"><i data-lucide="settings"></i></span>Yönetim Paneli</h1>
+        </div>
+
         <div class="nav-tabs-custom">
-            <button class="tab-btn active" data-tab="trucks" onclick="switchTab('trucks')">🚛 Kamyonlar</button>
-            <button class="tab-btn" data-tab="drivers" onclick="switchTab('drivers')">👨‍✈️ Şoförler</button>
-            <button class="tab-btn" data-tab="routes" onclick="switchTab('routes')">🗺️ Rotalar</button>
-            <button class="tab-btn" data-tab="assignments" onclick="switchTab('assignments')">📋 Atamalar</button>
+            <button class="tab-btn active" data-tab="trucks" onclick="switchTab('trucks')"><i data-lucide="truck"></i>Kamyonlar</button>
+            <button class="tab-btn" data-tab="drivers" onclick="switchTab('drivers')"><i data-lucide="id-card"></i>Şoförler</button>
+            <button class="tab-btn" data-tab="routes" onclick="switchTab('routes')"><i data-lucide="route"></i>Rotalar</button>
+            <button class="tab-btn" data-tab="assignments" onclick="switchTab('assignments')"><i data-lucide="clipboard-list"></i>Atamalar</button>
         </div>
-        <!-- Trucks Tab -->
-        <div class="tab-content" id="tab-trucks">
+
+        <section class="tab-content" id="tab-trucks">
             <div class="glass-card" style="margin-bottom:1rem">
-                <h5 style="margin-bottom:1rem">➕ Kamyon Ekle / Düzenle</h5>
+                <h5 class="section-title"><i data-lucide="plus-circle"></i>Kamyon Ekle / Düzenle</h5>
                 <input type="hidden" id="truck-id">
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.75rem;align-items:end">
-                    <div><label class="form-label-custom">Plaka</label><input class="form-control-custom" id="truck-plate" placeholder="34 ABC 123"></div>
-                    <div><label class="form-label-custom">Model</label><input class="form-control-custom" id="truck-model" placeholder="Mercedes Econic"></div>
-                    <div><label class="form-label-custom">Kapasite (kg)</label><input type="number" class="form-control-custom" id="truck-capacity" placeholder="12000"></div>
+                <div class="form-grid">
+                    <div><label class="form-label-custom">Plaka</label><input class="form-control-custom" id="truck-plate" placeholder="33 TRS 101"></div>
+                    <div><label class="form-label-custom">Model</label><input class="form-control-custom" id="truck-model" placeholder="Ford Trucks 1833 DC"></div>
+                    <div><label class="form-label-custom">Kapasite (kg)</label><input type="number" class="form-control-custom" id="truck-capacity" placeholder="11000"></div>
                     <div><label class="form-label-custom">Durum</label><select class="form-select-custom" id="truck-status"><option value="idle">Boşta</option><option value="active">Aktif</option><option value="maintenance">Bakımda</option><option value="broken">Arızalı</option></select></div>
-                    <button class="btn-primary-custom" onclick="saveTruck()">💾 Kaydet</button>
+                    <button class="btn-primary-custom" onclick="saveTruck()"><i data-lucide="save"></i>Kaydet</button>
                 </div>
             </div>
-            <div class="glass-card"><div style="overflow-x:auto"><table class="table-custom"><thead><tr><th>ID</th><th>Plaka</th><th>Model</th><th>Kapasite</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody id="trucks-tbody"></tbody></table></div></div>
-        </div>
-        <!-- Drivers Tab -->
-        <div class="tab-content" id="tab-drivers" style="display:none">
+            <div class="glass-card">
+                <div style="overflow-x:auto">
+                    <table class="table-custom">
+                        <thead><tr><th>ID</th><th>Plaka</th><th>Model</th><th>Kapasite</th><th>Durum</th><th>İşlemler</th></tr></thead>
+                        <tbody id="trucks-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="tab-content" id="tab-drivers" style="display:none">
             <div class="glass-card" style="margin-bottom:1rem">
-                <h5 style="margin-bottom:1rem">➕ Şoför Ekle / Düzenle</h5>
+                <h5 class="section-title"><i data-lucide="plus-circle"></i>Şoför Ekle / Düzenle</h5>
                 <input type="hidden" id="driver-id">
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:0.75rem;align-items:end">
-                    <div><label class="form-label-custom">Ad Soyad</label><input class="form-control-custom" id="driver-name" placeholder="Ahmet Yılmaz"></div>
-                    <div><label class="form-label-custom">Telefon</label><input class="form-control-custom" id="driver-phone" placeholder="+90 532 111 0001"></div>
+                <div class="form-grid driver">
+                    <div><label class="form-label-custom">Ad Soyad</label><input class="form-control-custom" id="driver-name" placeholder="Tarsus Saha Şoförü"></div>
+                    <div><label class="form-label-custom">Telefon</label><input class="form-control-custom" id="driver-phone" placeholder="+90 532 330 0101"></div>
                     <div><label class="form-label-custom">Ehliyet</label><select class="form-select-custom" id="driver-license"><option value="B">B</option><option value="C">C</option><option value="CE" selected>CE</option><option value="D">D</option></select></div>
-                    <button class="btn-primary-custom" onclick="saveDriver()">💾 Kaydet</button>
+                    <button class="btn-primary-custom" onclick="saveDriver()"><i data-lucide="save"></i>Kaydet</button>
                 </div>
             </div>
-            <div class="glass-card"><div style="overflow-x:auto"><table class="table-custom"><thead><tr><th>ID</th><th>Ad</th><th>Telefon</th><th>Ehliyet</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody id="drivers-tbody"></tbody></table></div></div>
-        </div>
-        <!-- Routes Tab -->
-        <div class="tab-content" id="tab-routes" style="display:none">
-            <div class="glass-card"><div style="overflow-x:auto"><table class="table-custom"><thead><tr><th>ID</th><th>Rota Adı</th><th>İlçe</th><th>Mesafe</th><th>İşlemler</th></tr></thead><tbody id="routes-tbody"></tbody></table></div></div>
-        </div>
-        <!-- Assignments Tab -->
-        <div class="tab-content" id="tab-assignments" style="display:none">
+            <div class="glass-card">
+                <div style="overflow-x:auto">
+                    <table class="table-custom">
+                        <thead><tr><th>ID</th><th>Ad</th><th>Telefon</th><th>Ehliyet</th><th>Durum</th><th>İşlemler</th></tr></thead>
+                        <tbody id="drivers-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="tab-content" id="tab-routes" style="display:none">
+            <div class="glass-card">
+                <div style="overflow-x:auto">
+                    <table class="table-custom">
+                        <thead><tr><th>ID</th><th>Rota Adı</th><th>İlçe</th><th>Mesafe</th><th>İşlemler</th></tr></thead>
+                        <tbody id="routes-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="tab-content" id="tab-assignments" style="display:none">
             <div class="glass-card" style="margin-bottom:1rem">
-                <h5 style="margin-bottom:1rem">➕ Yeni Atama</h5>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.75rem;align-items:end">
+                <h5 class="section-title"><i data-lucide="plus-circle"></i>Yeni Atama</h5>
+                <div class="form-grid assignment">
                     <div><label class="form-label-custom">Kamyon</label><select class="form-select-custom" id="assign-truck"></select></div>
                     <div><label class="form-label-custom">Şoför</label><select class="form-select-custom" id="assign-driver"></select></div>
                     <div><label class="form-label-custom">Rota</label><select class="form-select-custom" id="assign-route"></select></div>
                     <div><label class="form-label-custom">Tarih</label><input type="date" class="form-control-custom" id="assign-date"></div>
-                    <button class="btn-primary-custom" onclick="saveAssignment()">💾 Ata</button>
+                    <button class="btn-primary-custom" onclick="saveAssignment()"><i data-lucide="send"></i>Ata</button>
                 </div>
             </div>
-            <div class="glass-card"><div style="overflow-x:auto"><table class="table-custom"><thead><tr><th>ID</th><th>Kamyon</th><th>Şoför</th><th>Rota</th><th>Tarih</th><th>Durum</th></tr></thead><tbody id="assignments-tbody"></tbody></table></div></div>
-        </div>
-    </div>
-    <script src="js/auth.js"></script><script src="js/api.js"></script><script src="js/management.js"></script>
+            <div class="glass-card">
+                <div style="overflow-x:auto">
+                    <table class="table-custom">
+                        <thead><tr><th>ID</th><th>Kamyon</th><th>Şoför</th><th>Rota</th><th>Tarih</th><th>Durum</th></tr></thead>
+                        <tbody id="assignments-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/auth.js?v=20260518-ui"></script>
+    <script src="js/api.js?v=20260518-ui"></script>
+    <script src="js/ui.js?v=20260518-ui"></script>
+    <script src="js/management.js?v=20260518-ui"></script>
 </body>
 </html>

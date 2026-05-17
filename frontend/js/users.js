@@ -14,15 +14,16 @@ async function loadUsers() {
         const res = await api.get(`/users${q}`);
         const tbody = document.getElementById('users-tbody');
         tbody.innerHTML = res.data.users.map(u => `<tr>
-            <td>${u.user_id}</td><td>${u.full_name}</td><td>${u.username}</td>
+            <td>${u.user_id}</td><td>${escapeHtml(u.full_name)}</td><td>${escapeHtml(u.username)}</td>
             <td><span class="role-badge ${u.role}">${getRoleText(u.role)}</span></td>
-            <td><span class="status-badge ${u.is_active?'active':'broken'}">${u.is_active?'🟢 Aktif':'🔴 Pasif'}</span></td>
+            <td><span class="status-badge ${u.is_active ? 'active' : 'broken'}">${u.is_active ? 'Aktif' : 'Pasif'}</span></td>
             <td>
-                <button class="btn-sm-icon" onclick="editUser(${u.user_id})">✏️</button>
-                <button class="btn-sm-icon" onclick="resetPassword(${u.user_id})">🔑</button>
-                <button class="btn-sm-icon danger" onclick="deleteUser(${u.user_id})">🗑️</button>
+                <button class="btn-sm-icon" onclick="editUser(${u.user_id})" title="Düzenle" aria-label="Düzenle"><i data-lucide="edit-3"></i></button>
+                <button class="btn-sm-icon" onclick="resetPassword(${u.user_id})" title="Şifre sıfırla" aria-label="Şifre sıfırla"><i data-lucide="key-round"></i></button>
+                <button class="btn-sm-icon danger" onclick="deleteUser(${u.user_id})" title="Sil" aria-label="Sil"><i data-lucide="trash-2"></i></button>
             </td>
         </tr>`).join('');
+        UI.refreshIcons(tbody);
     } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -76,3 +77,13 @@ function resetUserForm() {
 }
 
 function filterUsers() { loadUsers(); }
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[ch]));
+}

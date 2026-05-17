@@ -14,8 +14,6 @@ from services.assignment_service import (
     AssignmentRuleError,
     create_assignment,
     error_payload,
-    get_active_assignment_for_driver,
-    get_active_assignment_for_truck,
     parse_assignment_date
 )
 from services.route_service import generate_route
@@ -85,25 +83,14 @@ def _validate_assignment(data, errors):
     truck = Truck.query.get(truck_id)
     if not truck:
         errors.append('Kamyon bulunamadi')
-    elif truck.status != 'idle':
-        errors.append(f'Kamyon musait degil: {truck.status}')
-    elif get_active_assignment_for_truck(truck_id, assignment_date):
-        errors.append('Kamyonun secilen tarihte aktif atamasi var')
+    elif truck.status not in ('idle', 'active'):
+        errors.append(f'Kamyon atamaya uygun degil: {truck.status}')
 
     driver = Driver.query.get(driver_id)
     if not driver:
         errors.append('Sofor bulunamadi')
     elif not driver.is_active:
         errors.append('Sofor aktif degil')
-    elif get_active_assignment_for_driver(driver_id, assignment_date):
-        errors.append('Soforun secilen tarihte aktif atamasi var')
-
-    existing = Assignment.query.filter_by(
-        truck_id=truck_id,
-        assignment_date=assignment_date
-    ).first()
-    if existing:
-        errors.append('Kamyon secilen tarihte zaten atanmis')
 
     return truck, driver, truck_id, driver_id, assignment_date
 

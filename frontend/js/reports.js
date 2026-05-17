@@ -32,7 +32,7 @@ function renderDriverTable(drivers) {
     const tbody = document.getElementById('report-drivers-tbody');
     if (!tbody) return;
     tbody.innerHTML = drivers.map((d, i) => `<tr>
-        <td>${i+1}</td><td>${d.name}</td><td>${d.assignments}</td><td>${formatWeight(d.total_kg)}</td>
+        <td>${i+1}</td><td>${escapeHtml(d.name)}</td><td>${d.assignments}</td><td>${formatWeight(d.total_kg)}</td>
     </tr>`).join('');
 }
 
@@ -40,7 +40,7 @@ function renderTruckTable(trucks) {
     const tbody = document.getElementById('report-trucks-tbody');
     if (!tbody) return;
     tbody.innerHTML = trucks.map((t, i) => `<tr>
-        <td>${i+1}</td><td>${t.plate}</td><td>${t.model}</td><td>${formatWeight(t.total_kg)}</td>
+        <td>${i+1}</td><td>${escapeHtml(t.plate)}</td><td>${escapeHtml(t.model)}</td><td>${formatWeight(t.total_kg)}</td>
     </tr>`).join('');
 }
 
@@ -53,15 +53,25 @@ function renderReportCharts(data) {
             data: {
                 labels: data.top_districts.map(d => d.district),
                 datasets: [{ label: 'Toplam (kg)', data: data.top_districts.map(d => d.total_kg),
-                    backgroundColor: ['#3b82f6','#22c55e','#f59e0b','#ef4444','#06b6d4','#8b5cf6'], borderRadius: 6 }]
+                    backgroundColor: ['#0f766e','#2563eb','#16a34a','#d97706','#dc2626','#7c3aed'], borderRadius: 6 }]
             },
             options: { responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
-                scales: { x: { grid: { color: 'rgba(45,58,79,0.5)' }, ticks: { color: '#94a3b8' } },
-                         y: { grid: { color: 'rgba(45,58,79,0.5)' }, ticks: { color: '#94a3b8' } } }
+                scales: { x: { grid: { color: '#e5ecf2' }, ticks: { color: '#526172' } },
+                         y: { grid: { color: '#e5ecf2' }, ticks: { color: '#526172' } } }
             }
         });
     }
 }
 
 function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[ch]));
+}

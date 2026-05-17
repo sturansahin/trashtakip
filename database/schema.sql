@@ -143,8 +143,8 @@ CREATE TABLE Assignments (
     FOREIGN KEY (route_id) REFERENCES Routes(route_id) ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (created_by) REFERENCES Users(user_id) ON DELETE SET NULL ON UPDATE CASCADE,
 
-    UNIQUE INDEX idx_truck_date (truck_id, assignment_date),
-    UNIQUE INDEX idx_driver_active_date (driver_id, active_driver_date),
+    INDEX idx_truck_date (truck_id, assignment_date),
+    INDEX idx_driver_active_date (driver_id, active_driver_date),
     INDEX idx_driver (driver_id),
     INDEX idx_route (route_id),
     INDEX idx_date (assignment_date),

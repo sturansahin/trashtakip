@@ -18,7 +18,7 @@ class Config:
     # Veritabanı
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         'DATABASE_URL',
-        'mysql+pymysql://root:password@localhost:3306/akilli_belediye'
+        'mysql+pymysql://akilli_belediye_user:AkilliBelediye2026!@localhost:3306/akilli_belediye'
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_POOL_SIZE = 10
@@ -29,6 +29,9 @@ class Config:
     # OpenRouteService
     ORS_API_KEY = os.environ.get('ORS_API_KEY', '')
     ORS_BASE_URL = 'https://api.openrouteservice.org/v2'
+    ALLOW_LOCAL_ROUTE_FALLBACK = os.environ.get(
+        'ALLOW_LOCAL_ROUTE_FALLBACK', 'false'
+    ).lower() in ('1', 'true', 'yes')
 
     # CORS
     CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:8080').split(',')
@@ -43,6 +46,7 @@ class Config:
 
     # GPS Simülasyon
     GPS_UPDATE_INTERVAL_SECONDS = 2
+    GPS_SEGMENT_DURATION_SECONDS = 4
 
 
 class DevelopmentConfig(Config):

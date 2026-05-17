@@ -26,25 +26,27 @@ class TestAssignmentAvailability:
         assert body['data']['status'] == 'in_progress'
         assert Truck.query.get(truck_id).status == 'active'
 
-    def test_cannot_assign_active_truck(self, client, db, seed_data):
+    def test_can_assign_active_truck_to_additional_route(self, client, db, seed_data):
         token = login_user(client, 'admin', 'Admin@2026!')
         truck = seed_data['truck']
         truck.status = 'active'
+        second_route = seed_data['route']
         db.session.commit()
 
         res = client.post('/api/assignments', headers=auth_header(token), json={
             'truck_id': truck.truck_id,
             'driver_id': seed_data['driver'].driver_id,
-            'route_id': seed_data['route'].route_id,
+            'route_id': second_route.route_id,
             'assignment_date': date.today().isoformat()
         })
 
-        assert res.status_code == 409
+        assert res.status_code == 201
 
-    def test_cannot_assign_busy_driver(self, client, db, seed_data):
+    def test_can_assign_same_driver_to_multiple_routes(self, client, db, seed_data):
         token = login_user(client, 'admin', 'Admin@2026!')
         busy_driver = seed_data['driver']
         second_truck = Truck(plate='34 TST 002', model='Second Truck', capacity=9000, status='idle')
+        second_route = seed_data['route']
         db.session.add(second_truck)
         db.session.commit()
 
@@ -56,14 +58,25 @@ class TestAssignmentAvailability:
         })
         assert first.status_code == 201
 
+        from models.route import Route
+        route = Route(
+            route_name='Second Rota', district='Tarsus',
+            estimated_distance=2.0,
+            start_lat=36.91, start_lng=34.89,
+            end_lat=36.92, end_lng=34.90,
+            coordinates=[[36.91, 34.89], [36.92, 34.90]]
+        )
+        db.session.add(route)
+        db.session.commit()
+
         second = client.post('/api/assignments', headers=auth_header(token), json={
             'truck_id': second_truck.truck_id,
             'driver_id': busy_driver.driver_id,
-            'route_id': seed_data['route'].route_id,
+            'route_id': route.route_id,
             'assignment_date': date.today().isoformat()
         })
 
-        assert second.status_code == 409
+        assert second.status_code == 201
 
     def test_completing_assignment_releases_truck(self, client, db, seed_data):
         token = login_user(client, 'admin', 'Admin@2026!')
@@ -90,7 +103,7 @@ class TestAssignmentAvailability:
         assert Assignment.query.get(assignment.assignment_id).status == 'completed'
         assert Truck.query.get(truck_id).status == 'idle'
 
-    def test_available_driver_filter_excludes_busy_driver(self, client, db, seed_data):
+    def test_available_driver_filter_keeps_active_driver_with_existing_routes(self, client, db, seed_data):
         token = login_user(client, 'admin', 'Admin@2026!')
         assignment_date = date.today()
         assignment = Assignment(
@@ -112,4 +125,4 @@ class TestAssignmentAvailability:
 
         assert res.status_code == 200
         driver_ids = [driver['driver_id'] for driver in res.get_json()['data']['drivers']]
-        assert seed_data['driver'].driver_id not in driver_ids
+        assert seed_data['driver'].driver_id in driver_ids

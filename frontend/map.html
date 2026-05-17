@@ -1,92 +1,105 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Harita – Akıllı Belediye</title>
-    <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarsus Harita - Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css?v=20260518-ui">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <style>
         .map-layout{display:flex;height:calc(100vh - var(--navbar-height));margin-top:var(--navbar-height)}
-        .map-sidebar{width:340px;background:var(--bg-secondary);border-right:1px solid var(--border);overflow-y:auto;padding:1rem;flex-shrink:0}
-        .map-sidebar h5{font-size:0.9rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.4rem}
-        .map-sidebar input{width:100%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:0.8rem;margin-bottom:0.75rem}
-        #map-container{flex:1;min-height:100%}
-        .sidebar-truck-item{padding:0.6rem;border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);margin-bottom:0.35rem;border:1px solid transparent}
-        .sidebar-truck-item:hover{background:var(--bg-card-hover);border-color:var(--border)}
+        .map-sidebar{width:360px;background:var(--bg-secondary);border-right:1px solid var(--border);overflow-y:auto;padding:1rem;flex-shrink:0}
+        .map-sidebar h5{font-size:0.92rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.45rem;font-weight:800}
+        .map-sidebar input{width:100%;padding:0.58rem 0.78rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:0.84rem;margin-bottom:0.75rem}
+        .map-sidebar input:focus{border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(20,184,166,0.14);outline:none}
+        #map-container{flex:1;min-height:100%;background:#dbe6ed}
+        .sidebar-truck-item{padding:0.72rem;border-radius:var(--radius-lg);cursor:pointer;transition:var(--transition);margin-bottom:0.45rem;border:1px solid var(--border);background:#fff}
+        .sidebar-truck-item:hover{background:var(--bg-card-hover);border-color:var(--border-light);box-shadow:var(--shadow-sm)}
         .route-panel{border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem}
-        .route-panel label{font-size:0.74rem;color:var(--text-secondary);font-weight:600;margin-bottom:0.25rem;display:block}
+        .route-panel label{font-size:0.76rem;color:var(--text-secondary);font-weight:750;margin-bottom:0.25rem;display:block}
         .route-panel input,.route-panel select{width:100%;margin-bottom:0.55rem}
         .route-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem}
         .route-actions{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.5rem}
         .route-actions .wide{grid-column:1/-1}
-        .point-btn{background:var(--bg-input);color:var(--text-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.5rem;font-size:0.78rem;font-weight:600;cursor:pointer;transition:var(--transition)}
-        .point-btn:hover,.point-btn.active{border-color:var(--primary);color:var(--primary-light);background:rgba(59,130,246,0.08)}
-        .route-readout{font-size:0.72rem;color:var(--text-muted);line-height:1.5;margin:0.4rem 0 0.6rem}
-        .route-points{max-height:96px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.45rem;margin:0.45rem 0 0.6rem;background:rgba(15,23,42,0.35)}
-        .route-point-row{display:flex;justify-content:space-between;gap:0.5rem;font-size:0.72rem;color:var(--text-secondary);padding:0.2rem 0}
-        .route-status{font-size:0.76rem;color:var(--text-secondary);min-height:1.15rem;margin-top:0.55rem}
-        .route-status.error{color:var(--danger)}
-        .route-status.success{color:var(--success)}
-        .route-status.warning{color:var(--warning)}
-        .route-marker{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.35);font-size:0.72rem}
+        .point-btn{background:#fff;color:var(--text-secondary);border:1px solid var(--border);padding:0.52rem 0.6rem;font-size:0.78rem;font-weight:750}
+        .point-btn:hover,.point-btn.active{border-color:#bde7df;color:var(--primary-dark);background:#f0fbf8}
+        .route-readout{font-size:0.74rem;color:var(--text-muted);line-height:1.5;margin:0.45rem 0 0.6rem}
+        .route-points{max-height:104px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.45rem;margin:0.45rem 0 0.6rem;background:#f8fafc}
+        .route-point-row{display:flex;justify-content:space-between;gap:0.5rem;font-size:0.74rem;color:var(--text-secondary);padding:0.22rem 0}
+        .route-status{font-size:0.78rem;color:var(--text-secondary);min-height:1.15rem;margin-top:0.55rem}
+        .route-status.error{color:var(--danger-dark)}
+        .route-status.success{color:var(--success-dark)}
+        .route-status.warning{color:var(--warning-dark)}
+        .route-marker{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;border:2px solid white;box-shadow:0 2px 8px rgba(15,23,42,0.25);font-size:0.72rem}
         .route-marker.start{background:var(--success)}
-        .route-marker.mid{background:var(--primary)}
+        .route-marker.mid{background:var(--info)}
         .route-marker.end{background:var(--danger)}
+        @media(max-width:860px){.map-layout{margin-top:118px;height:calc(100vh - 118px)}}
         @media(max-width:768px){.map-sidebar{display:none}#map-container{width:100%}}
     </style>
 </head>
 <body>
-    <nav class="navbar-custom" style="display:flex;align-items:center;justify-content:space-between">
-        <div style="display:flex;align-items:center;gap:1.5rem">
-            <a class="navbar-brand" href="/index.html"><span class="brand-icon">🏛️</span> Akıllı Belediye</a>
-            <div style="display:flex;gap:0.25rem">
-                <a class="nav-link" href="/index.html">📊 Dashboard</a>
-                <a class="nav-link active" href="/map.html">🗺️ Harita</a>
-                <a class="nav-link" href="/management.html" id="nav-management">⚙️ Yönetim</a>
-                <a class="nav-link" href="/reports.html">📈 Raporlar</a>
-                <a class="nav-link" href="/users.html" id="nav-users">👥 Kullanıcılar</a>
+    <nav class="navbar-custom">
+        <div class="navbar-left">
+            <a class="navbar-brand" href="/index.html">
+                <span class="brand-mark"><i data-lucide="building-2"></i></span>
+                Akıllı Belediye
+            </a>
+            <div class="navbar-menu">
+                <a class="nav-link" href="/index.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+                <a class="nav-link active" href="/map.html"><i data-lucide="map"></i>Harita</a>
+                <a class="nav-link" href="/management.html" id="nav-management"><i data-lucide="settings"></i>Yönetim</a>
+                <a class="nav-link" href="/reports.html"><i data-lucide="bar-chart-3"></i>Raporlar</a>
+                <a class="nav-link" href="/users.html" id="nav-users"><i data-lucide="users"></i>Kullanıcılar</a>
             </div>
         </div>
         <div class="navbar-user">
-            <a class="nav-link" href="/profile.html">👤 <span id="navbar-user-name">Kullanıcı</span></a>
-            <a class="nav-link" href="#" id="btn-logout">🚪 Çıkış</a>
+            <a class="nav-link" href="/profile.html"><i data-lucide="circle-user-round"></i><span id="navbar-user-name">Kullanıcı</span></a>
+            <a class="nav-link" href="#" id="btn-logout"><i data-lucide="log-out"></i>Çıkış</a>
         </div>
     </nav>
+
     <div class="map-layout">
-        <div class="map-sidebar">
-            <h5>🚛 Araçlar</h5>
-            <input type="text" id="truck-search" placeholder="🔍 Plaka ara..." oninput="filterTrucks()">
+        <aside class="map-sidebar">
+            <h5><i data-lucide="truck"></i>Tarsus Araçları</h5>
+            <input type="text" id="truck-search" placeholder="Plaka veya mahalle ara..." oninput="filterTrucks()">
             <div id="truck-list"></div>
+
             <div id="route-builder" class="route-panel">
-                <h5>Rota Olustur</h5>
+                <h5><i data-lucide="route"></i>Tarsus Rotası Oluştur</h5>
                 <label for="route-truck">Kamyon</label>
                 <select class="form-select-custom" id="route-truck"></select>
-                <label for="route-driver">Sofor</label>
+                <label for="route-driver">Şoför</label>
                 <select class="form-select-custom" id="route-driver"></select>
                 <label for="route-date">Tarih</label>
                 <input type="date" class="form-control-custom" id="route-date">
-                <label for="route-name">Rota adi</label>
-                <input class="form-control-custom" id="route-name" placeholder="Sabah toplama rotasi">
+                <label for="route-name">Rota adı</label>
+                <input class="form-control-custom" id="route-name" placeholder="Tarsus sabah toplama rotası">
                 <div class="route-grid">
-                    <button class="point-btn" id="pick-point" onclick="setRoutePointMode('point')">Nokta Ekle</button>
-                    <button class="point-btn" onclick="undoLastRoutePoint()">Son Noktayi Sil</button>
+                    <button class="point-btn" id="pick-point" onclick="setRoutePointMode('point')"><i data-lucide="map-pin"></i>Nokta Ekle</button>
+                    <button class="point-btn" onclick="undoLastRoutePoint()"><i data-lucide="undo-2"></i>Son Noktayı Sil</button>
                 </div>
                 <div class="route-readout">
-                    <div id="route-start-label">Baslangic: secilmedi</div>
-                    <div id="route-end-label">Bitis: secilmedi</div>
+                    <div id="route-start-label">Başlangıç: seçilmedi</div>
+                    <div id="route-end-label">Bitiş: seçilmedi</div>
                 </div>
                 <div class="route-points" id="route-points-list"></div>
                 <div class="route-actions">
-                    <button class="btn-outline-custom" onclick="clearRouteDraft()">Temizle</button>
-                    <button class="btn-outline-custom" onclick="showSelectedTruckRoute()">Atamayi Goster</button>
-                    <button class="btn-primary-custom wide" id="create-route-btn" onclick="createVehicleRoute()">Rota Olustur ve Ata</button>
+                    <button class="btn-outline-custom" onclick="clearRouteDraft()"><i data-lucide="eraser"></i>Temizle</button>
+                    <button class="btn-outline-custom" onclick="showSelectedTruckRoute()"><i data-lucide="locate-fixed"></i>Atamayı Göster</button>
+                    <button class="btn-primary-custom wide" id="create-route-btn" onclick="createVehicleRoute()"><i data-lucide="send"></i>Rota Oluştur ve Ata</button>
                 </div>
                 <div class="route-status" id="route-builder-status"></div>
             </div>
-        </div>
+        </aside>
         <div id="map-container"></div>
     </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/auth.js"></script><script src="js/api.js"></script><script src="js/map.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/auth.js?v=20260518-ui"></script>
+    <script src="js/api.js?v=20260518-ui"></script>
+    <script src="js/ui.js?v=20260518-ui"></script>
+    <script src="js/map.js?v=20260518-ui"></script>
 </body>
 </html>

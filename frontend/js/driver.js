@@ -11,7 +11,12 @@ async function loadTodayTask() {
     try {
         const res = await api.get('/reports/driver/today');
         const t = res.data;
-        if (!t) { document.getElementById('today-task').innerHTML = '<div class="empty-state"><div class="icon">📋</div><div class="title">Bugün görev yok</div></div>'; return; }
+        if (!t) {
+            const task = document.getElementById('today-task');
+            task.innerHTML = '<div class="empty-state"><div class="icon"><i data-lucide="clipboard-list"></i></div><div class="title">Bugün görev yok</div></div>';
+            UI.refreshIcons(task);
+            return;
+        }
         setText('task-route', t.route?.route_name||'-');
         setText('task-truck', `${t.truck?.plate||'-'} – ${t.truck?.model||''}`);
         setText('task-distance', `${t.route?.estimated_distance||0} km`);

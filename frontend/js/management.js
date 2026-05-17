@@ -1,5 +1,5 @@
 /**
- * Akilli Belediye - Yonetim Paneli
+ * Akıllı Belediye - Yönetim Paneli
  */
 let currentTab = 'trucks';
 
@@ -44,10 +44,11 @@ async function loadTrucks() {
         <td>${formatWeight(t.capacity)}</td>
         <td><span class="status-badge ${t.status}">${getStatusText(t.status)}</span></td>
         <td>
-            <button class="btn-sm-icon" onclick="editTruck(${t.truck_id})">Edit</button>
-            ${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteTruck(${t.truck_id})">Sil</button>` : ''}
+            <button class="btn-sm-icon" onclick="editTruck(${t.truck_id})" title="Düzenle" aria-label="Düzenle"><i data-lucide="edit-3"></i></button>
+            ${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteTruck(${t.truck_id})" title="Sil" aria-label="Sil"><i data-lucide="trash-2"></i></button>` : ''}
         </td>
     </tr>`).join('');
+    UI.refreshIcons(tbody);
 }
 
 async function saveTruck() {
@@ -58,7 +59,7 @@ async function saveTruck() {
         status: document.getElementById('truck-status').value
     };
     const id = document.getElementById('truck-id').value;
-    if (id) { await api.put(`/trucks/${id}`, data); showToast('Kamyon guncellendi'); }
+    if (id) { await api.put(`/trucks/${id}`, data); showToast('Kamyon güncellendi'); }
     else { await api.post('/trucks', data); showToast('Kamyon eklendi'); }
     resetForm('truck');
     await loadTrucks();
@@ -75,7 +76,7 @@ async function editTruck(id) {
 }
 
 async function deleteTruck(id) {
-    if (!confirm('Bu kamyonu silmek istediginize emin misiniz?')) return;
+    if (!confirm('Bu kamyonu silmek istediğinize emin misiniz?')) return;
     try { await api.delete(`/trucks/${id}`); showToast('Kamyon silindi'); await loadTrucks(); }
     catch (e) { showToast(e.message, 'error'); }
 }
@@ -88,10 +89,11 @@ async function loadDrivers() {
         <td>${d.driver_id}</td><td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.phone)}</td><td>${escapeHtml(d.license_type)}</td>
         <td><span class="status-badge ${driverStatusClass(d)}">${driverStatusText(d)}</span></td>
         <td>
-            <button class="btn-sm-icon" onclick="editDriver(${d.driver_id})">Edit</button>
-            ${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteDriver(${d.driver_id})">Pasif</button>` : ''}
+            <button class="btn-sm-icon" onclick="editDriver(${d.driver_id})" title="Düzenle" aria-label="Düzenle"><i data-lucide="edit-3"></i></button>
+            ${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteDriver(${d.driver_id})" title="Pasif yap" aria-label="Pasif yap"><i data-lucide="user-x"></i></button>` : ''}
         </td>
     </tr>`).join('');
+    UI.refreshIcons(tbody);
 }
 
 async function saveDriver() {
@@ -101,8 +103,8 @@ async function saveDriver() {
         license_type: document.getElementById('driver-license').value
     };
     const id = document.getElementById('driver-id').value;
-    if (id) { await api.put(`/drivers/${id}`, data); showToast('Sofor guncellendi'); }
-    else { await api.post('/drivers', data); showToast('Sofor eklendi'); }
+    if (id) { await api.put(`/drivers/${id}`, data); showToast('Şoför güncellendi'); }
+    else { await api.post('/drivers', data); showToast('Şoför eklendi'); }
     resetForm('driver');
     await loadDrivers();
 }
@@ -117,8 +119,8 @@ async function editDriver(id) {
 }
 
 async function deleteDriver(id) {
-    if (!confirm('Soforu pasif yapmak istiyor musunuz?')) return;
-    try { await api.delete(`/drivers/${id}`); showToast('Sofor pasif yapildi'); await loadDrivers(); }
+    if (!confirm('Şoförü pasif yapmak istiyor musunuz?')) return;
+    try { await api.delete(`/drivers/${id}`); showToast('Şoför pasif yapıldı'); await loadDrivers(); }
     catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -129,12 +131,13 @@ async function loadRoutes() {
     tbody.innerHTML = res.data.routes.map(r => `<tr>
         <td>${r.route_id}</td><td>${escapeHtml(r.route_name)}</td><td>${escapeHtml(r.district)}</td>
         <td>${r.estimated_distance} km</td>
-        <td>${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteRoute(${r.route_id})">Sil</button>` : '-'}</td>
+        <td>${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteRoute(${r.route_id})" title="Sil" aria-label="Sil"><i data-lucide="trash-2"></i></button>` : '-'}</td>
     </tr>`).join('');
+    UI.refreshIcons(tbody);
 }
 
 async function deleteRoute(id) {
-    if (!confirm('Bu rotayi silmek istediginize emin misiniz?')) return;
+    if (!confirm('Bu rotayı silmek istediğinize emin misiniz?')) return;
     try { await api.delete(`/routes/${id}`); showToast('Rota silindi'); await loadRoutes(); }
     catch (e) { showToast(e.message, 'error'); }
 }
@@ -148,6 +151,7 @@ async function loadAssignments() {
         <td>${escapeHtml(a.route?.route_name || '-')}</td><td>${formatDate(a.assignment_date)}</td>
         <td><span class="status-badge ${a.status}">${getStatusText(a.status)}</span></td>
     </tr>`).join('');
+    UI.refreshIcons(tbody);
     await populateAssignmentDropdowns();
 }
 
@@ -160,7 +164,7 @@ async function populateAssignmentDropdowns() {
             api.get('/routes')
         ]);
         fillSelect('assign-truck', trucks.data.trucks, 'truck_id', t => `${t.plate} - ${getStatusText(t.status)}`, 'Uygun kamyon yok');
-        fillSelect('assign-driver', drivers.data.drivers, 'driver_id', d => `${d.name} (${d.license_type})`, 'Uygun sofor yok');
+        fillSelect('assign-driver', drivers.data.drivers, 'driver_id', d => `${d.name} (${d.license_type})`, 'Uygun şoför yok');
         fillSelect('assign-route', routes.data.routes, 'route_id', 'route_name', 'Rota yok');
     } catch (e) {
         showToast(e.message, 'error');
@@ -176,7 +180,7 @@ async function saveAssignment() {
     };
     try {
         await api.post('/assignments', data);
-        showToast('Atama baslatildi');
+        showToast('Atama başlatıldı');
         await loadAssignments();
         await loadTrucks();
         await loadDrivers();
@@ -191,14 +195,14 @@ function resetForm(prefix) {
     });
 }
 
-function fillSelect(id, items, valueKey, labelKey, emptyLabel = 'Secin...') {
+function fillSelect(id, items, valueKey, labelKey, emptyLabel = 'Seçin...') {
     const sel = document.getElementById(id);
     if (!sel) return;
     if (!items.length) {
         sel.innerHTML = `<option value="">${escapeHtml(emptyLabel)}</option>`;
         return;
     }
-    sel.innerHTML = '<option value="">Secin...</option>' + items.map(item => {
+    sel.innerHTML = '<option value="">Seçin...</option>' + items.map(item => {
         const label = typeof labelKey === 'function' ? labelKey(item) : item[labelKey];
         return `<option value="${item[valueKey]}">${escapeHtml(label)}</option>`;
     }).join('');
@@ -217,14 +221,17 @@ function todayValue() {
 }
 
 function driverStatusClass(driver) {
-    if (driver.availability_status === 'busy') return 'active';
+    if (driver.availability_status === 'busy' || driver.availability_status === 'assigned') return 'active';
     if (driver.availability_status === 'available') return 'idle';
     return 'broken';
 }
 
 function driverStatusText(driver) {
-    if (driver.availability_status === 'busy') return 'Gorevde';
-    if (driver.availability_status === 'available') return 'Musait';
+    if (driver.availability_status === 'busy' || driver.availability_status === 'assigned') {
+        const count = driver.current_assignment_count || 1;
+        return `Görevde (${count} rota)`;
+    }
+    if (driver.availability_status === 'available') return 'Müsait';
     return 'Pasif';
 }
 

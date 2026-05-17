@@ -22,7 +22,7 @@ async function loadStats() {
         const changeEl = document.getElementById('stat-weight-change');
         if (changeEl) {
             const pct = s.weight_change_pct;
-            changeEl.textContent = `${pct > 0 ? '▲' : '▼'} %${Math.abs(pct)}`;
+            changeEl.textContent = `${pct >= 0 ? '+' : '-'}%${Math.abs(pct)}`;
             changeEl.className = `stat-change ${pct >= 0 ? 'up' : 'down'}`;
         }
     } catch (e) { console.error('Stats error:', e); }
@@ -65,14 +65,14 @@ async function loadCharts() {
                     datasets: [{
                         label: 'Günlük Toplam (kg)',
                         data: dailyData.map(d => d.total_kg),
-                        borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)',
+                        borderColor: '#0f766e', backgroundColor: 'rgba(20,184,166,0.12)',
                         fill: true, tension: 0.4, pointRadius: 2
                     }]
                 },
                 options: { responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
-                    scales: { x: { grid: { color: 'rgba(45,58,79,0.5)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
-                             y: { grid: { color: 'rgba(45,58,79,0.5)' }, ticks: { color: '#94a3b8' } } }
+                    scales: { x: { grid: { color: '#e5ecf2' }, ticks: { color: '#526172', font: { size: 10 } } },
+                             y: { grid: { color: '#e5ecf2' }, ticks: { color: '#526172' } } }
                 }
             });
         }
@@ -88,14 +88,14 @@ async function loadCharts() {
                     datasets: [{
                         label: 'Toplam (kg)',
                         data: districts.map(d => d.total_kg),
-                        backgroundColor: ['#3b82f6','#22c55e','#f59e0b','#ef4444','#06b6d4','#8b5cf6'],
+                        backgroundColor: ['#0f766e','#2563eb','#16a34a','#d97706','#dc2626','#7c3aed'],
                         borderRadius: 6
                     }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
                     plugins: { legend: { display: false } },
-                    scales: { x: { grid: { color: 'rgba(45,58,79,0.5)' }, ticks: { color: '#94a3b8' } },
-                             y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } } }
+                    scales: { x: { grid: { color: '#e5ecf2' }, ticks: { color: '#526172' } },
+                             y: { grid: { display: false }, ticks: { color: '#526172', font: { size: 11 } } } }
                 }
             });
         }

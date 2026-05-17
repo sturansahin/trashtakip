@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Akıllı Belediye Çöp Kamyonu Takip Sistemi – Giriş">
-    <title>Giriş – Akıllı Belediye</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/login.css">
+    <meta name="description" content="Akıllı Belediye Çöp Kamyonu Takip Sistemi - Giriş">
+    <title>Giriş - Akıllı Belediye</title>
+    <link rel="stylesheet" href="css/style.css?v=20260518-ui">
+    <link rel="stylesheet" href="css/login.css?v=20260518-ui">
 </head>
 <body class="login-page">
     <div class="login-container">
         <div class="login-card">
             <div class="login-logo">
-                <span class="icon">🏛️</span>
+                <span class="icon"><i data-lucide="building-2"></i></span>
                 <h1>Akıllı Belediye</h1>
                 <p>Çöp Kamyonu Takip Sistemi</p>
             </div>
@@ -26,7 +26,7 @@
                     <label class="form-label">Şifre</label>
                     <div class="input-group">
                         <input type="password" id="login-password" class="form-input" placeholder="Şifreniz" required autocomplete="current-password">
-                        <button type="button" class="toggle-password" onclick="togglePassword()">👁️</button>
+                        <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Şifre görünürlüğünü değiştir"><i data-lucide="eye"></i></button>
                     </div>
                 </div>
                 <div class="login-footer">
@@ -35,24 +35,28 @@
                     </label>
                     <a href="#">Şifremi unuttum</a>
                 </div>
-                <button type="submit" class="login-btn" id="login-btn">🔒 GİRİŞ YAP</button>
+                <button type="submit" class="login-btn" id="login-btn"><i data-lucide="log-in"></i><span>Giriş Yap</span></button>
             </form>
         </div>
         <div class="login-copyright">© 2026 Akıllı Belediye Sistemi</div>
     </div>
-    <script src="js/auth.js"></script>
-    <script src="js/api.js"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/auth.js?v=20260518-ui"></script>
+    <script src="js/api.js?v=20260518-ui"></script>
+    <script src="js/ui.js?v=20260518-ui"></script>
     <script>
-        // Zaten giriş yapmışsa yönlendir
         if (Auth.getToken() && !Auth.isTokenExpired()) {
             const role = Auth.getRole();
             window.location.href = role === 'driver' ? '/driver-dashboard.html' : '/index.html';
         }
+
         async function handleLogin(e) {
             e.preventDefault();
             const btn = document.getElementById('login-btn');
             const errEl = document.getElementById('login-error');
-            btn.disabled = true; btn.textContent = '⏳ Giriş yapılıyor...';
+            btn.disabled = true;
+            btn.innerHTML = '<span>Giriş yapılıyor...</span>';
             errEl.style.display = 'none';
             try {
                 const res = await api.post('/auth/login', {
@@ -66,12 +70,21 @@
             } catch (err) {
                 errEl.textContent = err.message || 'Giriş başarısız';
                 errEl.style.display = 'block';
-                btn.disabled = false; btn.textContent = '🔒 GİRİŞ YAP';
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="log-in"></i><span>Giriş Yap</span>';
+                UI.refreshIcons(btn);
             }
         }
+
         function togglePassword() {
             const inp = document.getElementById('login-password');
-            inp.type = inp.type === 'password' ? 'text' : 'password';
+            const btn = document.querySelector('.toggle-password');
+            const isPassword = inp.type === 'password';
+            inp.type = isPassword ? 'text' : 'password';
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}"></i>`;
+                UI.refreshIcons(btn);
+            }
         }
     </script>
 </body>

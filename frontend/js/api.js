@@ -34,7 +34,6 @@ const api = {
     delete: (ep) => api.request('DELETE', ep)
 };
 
-/* Toast Notification */
 function showToast(message, type = 'success') {
     let container = document.getElementById('toast-container');
     if (!container) {
@@ -45,8 +44,11 @@ function showToast(message, type = 'success') {
     }
     const toast = document.createElement('div');
     toast.className = `toast-item ${type}`;
-    const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
-    toast.innerHTML = `<span>${icons[type] || ''}</span><span>${message}</span>`;
+    const indicator = document.createElement('span');
+    indicator.className = 'toast-indicator';
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.append(indicator, text);
     container.appendChild(toast);
     setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 4000);
 }
@@ -70,6 +72,6 @@ function getStatusText(status) {
     return map[status] || status;
 }
 function getRoleText(role) {
-    const map = { admin: '👑 Admin', operator: '🧑‍💼 Operatör', driver: '🚛 Şoför', viewer: '👁️ İzleyici' };
+    const map = { admin: 'Admin', operator: 'Operatör', driver: 'Şoför', viewer: 'İzleyici' };
     return map[role] || role;
 }

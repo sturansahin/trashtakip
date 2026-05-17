@@ -14,6 +14,8 @@ async function loadProfile() {
         if (user) {
             setText('profile-name', user.full_name);
             setText('profile-role', getRoleText(Auth.getRole()));
+            const roleEl = document.getElementById('profile-role');
+            if (roleEl) roleEl.className = `role-badge ${Auth.getRole()}`;
             document.getElementById('profile-fullname').value = user.full_name || '';
             document.getElementById('profile-email').value = user.email || '';
         }
@@ -45,9 +47,9 @@ async function loadLoginHistory() {
         const res = await api.get(`/users/${uid}/login-history?per_page=10`);
         const list = document.getElementById('login-history-list');
         if (!list || !res.data?.history) return;
-        list.innerHTML = res.data.history.map(h => `<div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:0.85rem">
+        list.innerHTML = res.data.history.map(h => `<div class="login-history-row">
             <span>${formatDateTime(h.logged_at)}</span>
-            <span>${h.success ? '✅' : '❌'} ${h.ip_address||''}</span>
+            <span><span class="status-badge ${h.success ? 'completed' : 'cancelled'}">${h.success ? 'Başarılı' : 'Başarısız'}</span> ${h.ip_address || ''}</span>
         </div>`).join('');
     } catch {}
 }
