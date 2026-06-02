@@ -67,6 +67,8 @@ function formatWeight(kg) {
     return kg.toFixed(0) + ' kg';
 }
 function getStatusText(status) {
+    const driverMap = { available: 'Müsait', busy: 'Seferde', inactive: 'Pasif' };
+    if (driverMap[status]) return driverMap[status];
     const map = { active: 'Aktif', idle: 'Boşta', maintenance: 'Bakımda', broken: 'Arızalı',
         pending: 'Bekliyor', in_progress: 'Devam Ediyor', completed: 'Tamamlandı', cancelled: 'İptal' };
     return map[status] || status;

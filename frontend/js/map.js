@@ -99,8 +99,12 @@ async function loadAssignedRoutes() {
         clearAssignedRouteLines();
         const date = todayValue();
         const res = await api.get(`/assignments?date=${encodeURIComponent(date)}&per_page=100`);
-        const assignments = (res.data.assignments || [])
+        let assignments = (res.data.assignments || [])
             .filter(a => ['pending', 'in_progress'].includes(a.status));
+        if (assignments.length === 0) {
+            const fallback = await api.get('/assignments?status=in_progress&per_page=100');
+            assignments = (fallback.data.assignments || []);
+        }
         const routeIds = [...new Set(assignments.map(a => a.route_id).filter(Boolean))];
         if (routeIds.length === 0) return;
 

@@ -12,8 +12,10 @@ from models.truck import Truck
 from routes.auth_routes import jwt_required, role_required
 from services.assignment_service import (
     AssignmentRuleError,
+    active_assignments_by_driver,
     create_assignment,
     error_payload,
+    is_driver_available_for_assignment,
     parse_assignment_date
 )
 from services.route_service import generate_route
@@ -89,8 +91,12 @@ def _validate_assignment(data, errors):
     driver = Driver.query.get(driver_id)
     if not driver:
         errors.append('Sofor bulunamadi')
-    elif not driver.is_active:
-        errors.append('Sofor aktif degil')
+    elif not is_driver_available_for_assignment(
+        driver,
+        assignment_date,
+        active_assignments_by_driver(assignment_date)
+    ):
+        errors.append('Sofor atamaya uygun degil')
 
     return truck, driver, truck_id, driver_id, assignment_date
 

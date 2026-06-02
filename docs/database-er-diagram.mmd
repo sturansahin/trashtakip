@@ -1,0 +1,113 @@
+erDiagram
+    Users {
+        int user_id PK
+        varchar username UK
+        varchar password_hash
+        varchar full_name
+        varchar email UK
+        enum role
+        int driver_id FK
+        boolean is_active
+        tinyint failed_login_attempts
+        datetime locked_until
+        datetime last_login_at
+        varchar last_login_ip
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    RefreshTokens {
+        int token_id PK
+        int user_id FK
+        varchar token_hash UK
+        datetime expires_at
+        boolean revoked
+        varchar user_agent
+        varchar ip_address
+        timestamp created_at
+    }
+
+    LoginHistory {
+        int log_id PK
+        int user_id FK
+        varchar username_attempt
+        boolean success
+        varchar ip_address
+        varchar user_agent
+        varchar failure_reason
+        timestamp logged_at
+    }
+
+    Trucks {
+        int truck_id PK
+        varchar plate UK
+        varchar model
+        int capacity
+        enum status
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    Drivers {
+        int driver_id PK
+        varchar name
+        varchar phone UK
+        varchar license_type
+        boolean is_active
+        enum status
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    Routes {
+        int route_id PK
+        varchar route_name
+        varchar district
+        float estimated_distance
+        double start_lat
+        double start_lng
+        double end_lat
+        double end_lng
+        json coordinates
+        timestamp created_at
+    }
+
+    Assignments {
+        int assignment_id PK
+        int truck_id FK
+        int driver_id FK
+        int route_id FK
+        date assignment_date
+        enum status
+        date active_driver_date
+        int created_by FK
+        timestamp created_at
+    }
+
+    TruckLocations {
+        int location_id PK
+        int truck_id FK
+        double latitude
+        double longitude
+        float speed
+        datetime timestamp
+    }
+
+    Collections {
+        int collection_id PK
+        int assignment_id FK
+        float collected_weight
+        datetime collection_time
+        int recorded_by FK
+    }
+
+    Users ||--o{ RefreshTokens : owns
+    Users ||--o{ LoginHistory : logs
+    Drivers ||--o| Users : linked_account
+    Users ||--o{ Assignments : creates
+    Trucks ||--o{ Assignments : assigned_to
+    Drivers ||--o{ Assignments : works_on
+    Routes ||--o{ Assignments : planned_for
+    Assignments ||--o{ Collections : records
+    Users ||--o{ Collections : records_by
+    Trucks ||--o{ TruckLocations : has_locations

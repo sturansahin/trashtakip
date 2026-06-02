@@ -13,7 +13,8 @@ from services.assignment_service import (
     enrich_driver_dict,
     error_payload,
     is_driver_available_for_assignment,
-    parse_optional_assignment_date
+    parse_optional_assignment_date,
+    sync_driver_statuses_from_assignments
 )
 
 driver_bp = Blueprint('drivers', __name__)
@@ -34,6 +35,9 @@ def get_drivers():
         )
     except AssignmentRuleError as exc:
         return jsonify(error_payload(exc)), exc.status_code
+
+    if sync_driver_statuses_from_assignments():
+        db.session.commit()
 
     query = Driver.query
     if active is not None:
@@ -61,6 +65,8 @@ def get_driver(driver_id):
         )
     except AssignmentRuleError as exc:
         return jsonify(error_payload(exc)), exc.status_code
+    if sync_driver_statuses_from_assignments([driver_id]):
+        db.session.commit()
     active_map = active_assignments_by_driver(assignment_date)
     return jsonify({'success': True, 'data': enrich_driver_dict(driver, assignment_date, active_map)}), 200
 
@@ -123,6 +129,7 @@ def update_driver(driver_id):
                     }
                 }), 409
         driver.is_active = new_active
+        driver.status = 'available' if new_active else 'inactive'
     db.session.commit()
     return jsonify({'success': True, 'data': driver.to_dict(), 'message': 'Şoför güncellendi'}), 200
 
@@ -138,5 +145,6 @@ def delete_driver(driver_id):
     if active:
         return jsonify({'success': False, 'error': {'code': 'CONFLICT', 'message': 'Aktif ataması olan şoför silinemez'}}), 409
     driver.is_active = False
+    driver.status = 'inactive'
     db.session.commit()
     return jsonify({'success': True, 'message': 'Şoför pasif yapıldı'}), 200

@@ -153,7 +153,9 @@ Sistem **9 ana tablo** üzerine kuruludur. İlişkisel veritabanı modeli (Relat
 | `phone` | VARCHAR(20) | NOT NULL, UNIQUE | Telefon |
 | `license_type` | VARCHAR(10) | NOT NULL | Ehliyet sınıfı |
 | `is_active` | BOOLEAN | DEFAULT TRUE | Aktiflik durumu |
+| `status` | ENUM | DEFAULT 'available' | Operasyonel durum: available/busy/inactive |
 | `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Kayıt tarihi |
+| `updated_at` | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Son durum guncellemesi |
 
 **Ehliyet Tipleri:** `B`, `C`, `CE`, `D`
 
@@ -161,6 +163,7 @@ Sistem **9 ana tablo** üzerine kuruludur. İlişkisel veritabanı modeli (Relat
 - `PRIMARY KEY (driver_id)`
 - `UNIQUE INDEX idx_phone (phone)`
 - `INDEX idx_active (is_active)`
+- `INDEX idx_driver_status (status)`
 
 ---
 

@@ -5,8 +5,10 @@ Konum sorgulama, manuel konum guncelleme, gecmis ve rota tabanli
 canli simulasyon endpoint'leri.
 """
 from datetime import date, datetime, timedelta
+from math import atan2, cos, radians, sin, sqrt
 
 from flask import Blueprint, request, jsonify, current_app
+from sqlalchemy import func
 
 from app import db
 from models.assignment import Assignment
@@ -17,6 +19,8 @@ from services.gps_service import gps_simulator
 
 gps_bp = Blueprint('gps', __name__)
 
+GOLDEN_RATIO_FRACTION = 0.6180339887498949
+
 
 def _active_assignments_by_truck():
     today = date.today()
@@ -24,6 +28,17 @@ def _active_assignments_by_truck():
         Assignment.assignment_date == today,
         Assignment.status == 'in_progress'
     ).order_by(Assignment.truck_id, Assignment.assignment_id).all()
+    if not assignments:
+        latest_active_date = db.session.query(func.max(Assignment.assignment_date)).filter(
+            Assignment.assignment_date <= today,
+            Assignment.status == 'in_progress'
+        ).scalar()
+        if latest_active_date:
+            assignments = Assignment.query.filter(
+                Assignment.assignment_date == latest_active_date,
+                Assignment.status == 'in_progress'
+            ).order_by(Assignment.truck_id, Assignment.assignment_id).all()
+
     assignments_by_truck = {}
     for assignment in assignments:
         assignments_by_truck.setdefault(assignment.truck_id, []).append(assignment)
@@ -44,7 +59,42 @@ def _should_log_position(last_location, now):
     )
 
 
-def _assignment_elapsed_seconds(assignments, now, truck_id):
+def _distance_km(point_a, point_b):
+    earth_radius_km = 6371
+    lat1, lng1 = radians(point_a[0]), radians(point_a[1])
+    lat2, lng2 = radians(point_b[0]), radians(point_b[1])
+    dlat = lat2 - lat1
+    dlng = lng2 - lng1
+    a = sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlng / 2) ** 2
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
+    return earth_radius_km * c
+
+
+def _service_route_coordinates(route_coords):
+    if len(route_coords) < 8:
+        return route_coords
+
+    origin = route_coords[0]
+    distances = [_distance_km(origin, point) for point in route_coords]
+    max_distance = max(distances)
+    if max_distance < 0.5:
+        return route_coords
+
+    min_service_distance = max(0.35, max_distance * 0.35)
+    service_coords = [
+        point for point, distance in zip(route_coords, distances)
+        if distance >= min_service_distance
+    ]
+    if len(service_coords) >= 2:
+        return service_coords
+
+    start = max(len(route_coords) // 4, 0)
+    end = max((len(route_coords) * 3) // 4, start + 2)
+    middle_coords = route_coords[start:end]
+    return middle_coords if len(middle_coords) >= 2 else route_coords
+
+
+def _assignment_elapsed_seconds(assignments, now, truck_id, coordinate_count=None):
     started_values = [
         assignment.created_at
         for assignment in assignments
@@ -54,14 +104,21 @@ def _assignment_elapsed_seconds(assignments, now, truck_id):
         assignments[0].assignment_date,
         datetime.min.time()
     )
-    phase_offset = (truck_id % 13) * 1.15
+    if coordinate_count and coordinate_count > 1:
+        segment_duration = float(current_app.config.get('GPS_SEGMENT_DURATION_SECONDS', 4.0))
+        route_duration = (coordinate_count - 1) * segment_duration
+        assignment_seed = sum(assignment.assignment_id for assignment in assignments)
+        phase = ((truck_id * 17 + assignment_seed) * GOLDEN_RATIO_FRACTION) % 1
+        phase_offset = route_duration * phase
+    else:
+        phase_offset = (truck_id % 13) * 1.15
     return (now - started_at).total_seconds() + phase_offset
 
 
 def _route_coordinates(assignment):
     if not assignment or not assignment.route:
         return []
-    return assignment.route.get_coordinates_list()
+    return _service_route_coordinates(assignment.route.get_coordinates_list())
 
 
 def _route_summary(assignments):
@@ -165,7 +222,12 @@ def get_all_locations():
         if assignments:
             coords, ranges = _build_route_plan(assignments)
             if coords:
-                elapsed = _assignment_elapsed_seconds(assignments, now, truck.truck_id)
+                elapsed = _assignment_elapsed_seconds(
+                    assignments,
+                    now,
+                    truck.truck_id,
+                    coordinate_count=len(coords)
+                )
                 current_assignment = _current_assignment_for_elapsed(ranges, coords, elapsed)
                 simulated = gps_simulator.get_position_for_elapsed(
                     coords,
@@ -228,7 +290,12 @@ def get_truck_location(truck_id):
         coords, ranges = _build_route_plan(assignments)
         if coords:
             now = datetime.now()
-            elapsed = _assignment_elapsed_seconds(assignments, now, truck_id)
+            elapsed = _assignment_elapsed_seconds(
+                assignments,
+                now,
+                truck_id,
+                coordinate_count=len(coords)
+            )
             current_assignment = _current_assignment_for_elapsed(ranges, coords, elapsed)
             simulated = gps_simulator.get_position_for_elapsed(
                 coords,

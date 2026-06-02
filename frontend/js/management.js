@@ -83,7 +83,7 @@ async function deleteTruck(id) {
 
 // === DRIVERS ===
 async function loadDrivers() {
-    const res = await api.get('/drivers');
+    const res = await api.get(`/drivers?assignment_date=${encodeURIComponent(todayValue())}`);
     const tbody = document.getElementById('drivers-tbody');
     tbody.innerHTML = res.data.drivers.map(d => `<tr>
         <td>${d.driver_id}</td><td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.phone)}</td><td>${escapeHtml(d.license_type)}</td>
@@ -227,9 +227,14 @@ function driverStatusClass(driver) {
 }
 
 function driverStatusText(driver) {
-    if (driver.availability_status === 'busy' || driver.availability_status === 'assigned') {
-        const count = driver.current_assignment_count || 1;
-        return `Görevde (${count} rota)`;
+    if (driver.availability_status === 'busy') {
+        const count = Number(driver.current_assignment_count || 0);
+        return count > 0 ? `Seferde (${count} rota)` : 'Seferde';
+    }
+    if (driver.availability_status === 'assigned') {
+        const count = Number(driver.current_assignment_count || 0);
+        return count > 0 ? `Atanmis (${count} rota)` : 'Atanmis';
+        return `Atanmış (${count} rota)`;
     }
     if (driver.availability_status === 'available') return 'Müsait';
     return 'Pasif';

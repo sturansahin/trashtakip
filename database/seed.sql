@@ -142,6 +142,15 @@ INSERT INTO Assignments (truck_id, driver_id, route_id, assignment_date, status,
 (6, 6, 36, CURDATE(), 'in_progress', 2),
 (7, 7, 37, CURDATE(), 'in_progress', 2);
 
+UPDATE Drivers d
+SET d.status = 'busy'
+WHERE EXISTS (
+    SELECT 1
+    FROM Assignments a
+    WHERE a.driver_id = d.driver_id
+      AND a.status = 'in_progress'
+);
+
 -- TRUCK LOCATIONS - her aracin ilk rota baslangici
 INSERT INTO TruckLocations (truck_id, latitude, longitude, speed, timestamp)
 SELECT a.truck_id, r.start_lat, r.start_lng, 0, DATE_SUB(NOW(), INTERVAL 2 MINUTE)

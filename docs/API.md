@@ -272,8 +272,9 @@ Kendi profil bilgilerini güncelle (ad, e-posta).
 ### `GET /api/drivers`
 **Query Params:** `active`, `available`, `assignment_date`
 
-- `available=true&assignment_date=YYYY-MM-DD` sadece secilen tarihte aktif atamasi olmayan aktif soforleri dondurur.
-- Response icinde `is_available_for_assignment`, `availability_status`, `current_assignment_id` alanlari bulunur.
+- `available=true&assignment_date=YYYY-MM-DD` sadece secilen tarihte aktif atamasi olmayan ve DB `status=available` olan aktif soforleri dondurur.
+- Response icinde `status`, `is_available_for_assignment`, `availability_status`, `current_assignment_id` alanlari bulunur.
+- `status` degerleri: `available`, `busy`, `inactive`. `busy`, seferdeki soforun kalici operasyonel durumudur.
 
 ### `POST /api/drivers`
 ```json

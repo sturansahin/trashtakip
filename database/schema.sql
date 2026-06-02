@@ -97,10 +97,13 @@ CREATE TABLE Drivers (
     phone VARCHAR(20) NOT NULL UNIQUE COMMENT 'Telefon numarası',
     license_type VARCHAR(10) NOT NULL COMMENT 'Ehliyet sınıfı (B, C, CE, D)',
     is_active BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'Aktiflik durumu',
+    status ENUM('available', 'busy', 'inactive') NOT NULL DEFAULT 'available' COMMENT 'Operasyonel sofor durumu',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_license CHECK (license_type IN ('B', 'C', 'CE', 'D')),
-    INDEX idx_active (is_active)
+    INDEX idx_active (is_active),
+    INDEX idx_driver_status (status)
 ) ENGINE=InnoDB COMMENT='Şoförler tablosu';
 
 -- ============================================================

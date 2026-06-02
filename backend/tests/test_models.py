@@ -37,6 +37,14 @@ class TestTruckModel:
         assert 'TST' in repr(truck)
 
 
+class TestDriverModel:
+    def test_to_dict_includes_operational_status(self, db, seed_data):
+        driver = Driver.query.first()
+        d = driver.to_dict()
+        assert d['status'] == 'available'
+        assert 'updated_at' in d
+
+
 class TestRouteModel:
     def test_get_coordinates_list(self, db, seed_data):
         route = Route.query.first()
