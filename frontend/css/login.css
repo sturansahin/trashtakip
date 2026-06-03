@@ -45,6 +45,13 @@ body.login-page {
     height: 1.55rem;
 }
 
+.login-logo .icon img {
+    width: 46px;
+    height: 46px;
+    display: block;
+    object-fit: contain;
+}
+
 .login-logo h1 {
     color: var(--text-primary);
     font-size: 1.28rem;
