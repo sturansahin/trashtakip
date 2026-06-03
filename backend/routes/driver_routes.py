@@ -24,6 +24,19 @@ def _truthy(value):
     return str(value).lower() in ('1', 'true', 'yes')
 
 
+def _parse_bool(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    normalized = str(value).strip().lower()
+    if normalized in ('1', 'true', 'yes', 'on'):
+        return True
+    if normalized in ('0', 'false', 'no', 'off'):
+        return False
+    return None
+
+
 @driver_bp.route('', methods=['GET'])
 @jwt_required
 def get_drivers():
@@ -41,7 +54,13 @@ def get_drivers():
 
     query = Driver.query
     if active is not None:
-        query = query.filter_by(is_active=active.lower() == 'true')
+        active_filter = _parse_bool(active)
+        if active_filter is None:
+            return jsonify({
+                'success': False,
+                'error': {'code': 'VALIDATION_ERROR', 'message': 'active true/false olmali'}
+            }), 400
+        query = query.filter_by(is_active=active_filter)
     drivers = query.order_by(Driver.driver_id).all()
     active_map = active_assignments_by_driver(assignment_date)
     if available_only:
@@ -114,7 +133,12 @@ def update_driver(driver_id):
     if 'license_type' in data and data['license_type'] in ('B', 'C', 'CE', 'D'):
         driver.license_type = data['license_type']
     if 'is_active' in data:
-        new_active = bool(data['is_active'])
+        new_active = _parse_bool(data['is_active'])
+        if new_active is None:
+            return jsonify({
+                'success': False,
+                'error': {'code': 'VALIDATION_ERROR', 'message': 'is_active true/false olmali'}
+            }), 400
         if not new_active:
             active_assignment = Assignment.query.filter(
                 Assignment.driver_id == driver_id,
@@ -129,7 +153,7 @@ def update_driver(driver_id):
                     }
                 }), 409
         driver.is_active = new_active
-        driver.status = 'available' if new_active else 'inactive'
+        sync_driver_statuses_from_assignments([driver_id])
     db.session.commit()
     return jsonify({'success': True, 'data': driver.to_dict(), 'message': 'Şoför güncellendi'}), 200
 

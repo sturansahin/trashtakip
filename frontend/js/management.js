@@ -90,10 +90,18 @@ async function loadDrivers() {
         <td><span class="status-badge ${driverStatusClass(d)}">${driverStatusText(d)}</span></td>
         <td>
             <button class="btn-sm-icon" onclick="editDriver(${d.driver_id})" title="Düzenle" aria-label="Düzenle"><i data-lucide="edit-3"></i></button>
-            ${Auth.getRole()==='admin' ? `<button class="btn-sm-icon danger" onclick="deleteDriver(${d.driver_id})" title="Pasif yap" aria-label="Pasif yap"><i data-lucide="user-x"></i></button>` : ''}
+            ${driverActivationButton(d)}
         </td>
     </tr>`).join('');
     UI.refreshIcons(tbody);
+}
+
+function driverActivationButton(driver) {
+    if (Auth.getRole() !== 'admin') return '';
+    if (driver.is_active) {
+        return `<button class="btn-sm-icon danger" onclick="deactivateDriver(${driver.driver_id})" title="Pasif yap" aria-label="Pasif yap"><i data-lucide="user-x"></i></button>`;
+    }
+    return `<button class="btn-sm-icon success" onclick="activateDriver(${driver.driver_id})" title="Aktif yap" aria-label="Aktif yap"><i data-lucide="user-check"></i></button>`;
 }
 
 async function saveDriver() {
@@ -118,10 +126,20 @@ async function editDriver(id) {
     document.getElementById('driver-license').value = d.license_type;
 }
 
-async function deleteDriver(id) {
+async function deactivateDriver(id) {
     if (!confirm('Şoförü pasif yapmak istiyor musunuz?')) return;
     try { await api.delete(`/drivers/${id}`); showToast('Şoför pasif yapıldı'); await loadDrivers(); }
     catch (e) { showToast(e.message, 'error'); }
+}
+
+async function activateDriver(id) {
+    if (!confirm('Şoförü aktif yapmak istiyor musunuz?')) return;
+    try { await api.put(`/drivers/${id}`, { is_active: true }); showToast('Şoför aktif yapıldı'); await loadDrivers(); }
+    catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteDriver(id) {
+    return deactivateDriver(id);
 }
 
 // === ROUTES ===

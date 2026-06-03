@@ -459,6 +459,12 @@ a svg,
     background: #fff0f0;
 }
 
+.btn-sm-icon.success:hover {
+    color: var(--success-dark);
+    border-color: #c8ead2;
+    background: #eaf8ef;
+}
+
 .form-control-custom,
 .form-select-custom {
     width: 100%;
